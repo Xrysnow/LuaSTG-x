@@ -66,9 +66,6 @@ namespace lstg
 
 		virtual float getDpiScale() { return 1.0f; }
 
-		virtual cc::Vec2 getDisplayResolution() {
-			return cc::Vec2{};
-		}
 
 		virtual std::vector<cc::Vec2> enumDisplayResolution() {
 			return std::vector<cc::Vec2>{};
@@ -144,7 +141,6 @@ namespace lstg
 
 		float getDpiScale() override;
 
-		cc::Vec2 getDisplayResolution() override;
 		std::vector<cc::Vec2> enumDisplayResolution() override;
 
 		bool supportsOperation(const std::string& operation) override;
@@ -172,9 +168,7 @@ namespace lstg
 		using GammaRamp = std::array<std::vector<unsigned short>, 3>;
 		using VideoMode = std::array<int, 6>;
 
-		static std::vector<cc::IntrusivePtr<MonitorHelper>> getMonitors();
-		static cc::IntrusivePtr<MonitorHelper> getPrimaryMonitor();
-		static cc::IntrusivePtr<MonitorHelper> getCurrentMonitor();
+		static cc::IntrusivePtr<MonitorHelper> getByDisplayId(cc::DisplayId id);
 
 		virtual bool isValid() = 0;
 
@@ -190,7 +184,6 @@ namespace lstg
 		virtual void setGammaRamp(const GammaRamp& ramp) = 0;
 	protected:
 		~MonitorHelper() override = default;
-		static cc::Map<void*, MonitorHelper*> instances;
 	};
 #ifdef CC_PLATFORM_PC
 	class MonitorHelperDesktop : public MonitorHelper
@@ -208,11 +201,10 @@ namespace lstg
 		GammaRamp getGammaRamp() override;
 		void setGammaRamp(const GammaRamp& ramp) override;
 	protected:
-		MonitorHelperDesktop(GLFWmonitor* hdl);
+		explicit MonitorHelperDesktop(cc::DisplayId value) : id(value) {}
 		~MonitorHelperDesktop() override = default;
-		GLFWmonitor* handle = nullptr;
+		cc::DisplayId id;
 
-		static cc::IntrusivePtr<MonitorHelperDesktop> getOrCreate(GLFWmonitor* handle);
 		friend class MonitorHelper;
 	};
 #endif // CC_PLATFORM_PC
