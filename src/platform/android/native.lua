@@ -41,6 +41,7 @@ end
 ---vibrate
 ---@param duration number @duration in seconds
 ---@return void
+---@deprecated Compatibility pulse. New effects use the haptic service when exposed by the host.
 function M.vibrate(duration)
     local methodName = 'vibrate'
     local sig = '(F)V'
