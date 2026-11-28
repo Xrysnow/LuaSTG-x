@@ -233,17 +233,17 @@ Open `frameworks/runtime-src/proj.android/` in Android Studio, or use its Gradle
 
 | Component | Project requirement or default |
 | --- | --- |
-| Gradle Wrapper | 8.14 |
-| Android Gradle Plugin | 8.11.0 |
+| Gradle Wrapper | 9.3.1 |
+| Android Gradle Plugin | 9.1.1 |
 | JDK | At least 17; JDK 21 is also compatible with the Wrapper |
-| Android SDK Platform | 35 |
-| SDK Build Tools | Install 35.0.0, the AGP 8.11 default |
+| Android SDK Platform | Android 17 (`platforms;android-37.0`, `compileSdk = 37`) |
+| SDK Build Tools | 37.0.0 |
 | NDK | **30.0.16248370** |
 | CMake in the Android SDK | **4.1.2** |
-| minSdk / targetSdk | 24 / 35 |
+| minSdk / targetSdk | 24 / 37 |
 | Default ABI list | `arm64-v8a:x86_64` |
 
-These reflect the Gradle project's declarations and tool requirements, rather than an example host configuration. The project manages the Wrapper and Android Gradle Plugin; no global Gradle installation is required. NDK and CMake versions are exact: an arbitrary "r30+" NDK or newer CMake is not a substitute. Refer to the [AGP 8.11 compatibility table](https://developer.android.com/build/releases/agp-8-11-0-release-notes) for JDK and Build Tools requirements. Java source compatibility set to `VERSION_11` does not mean Gradle can run on JDK 11.
+The project manages Gradle and the Android Gradle Plugin through the Wrapper and build files. Install the exact NDK and CMake versions listed above. Java sources use `VERSION_11`, and Gradle runs on JDK 17 or later. See the [AGP 9.1.1 compatibility table](https://developer.android.com/build/releases/agp-9-1-0-release-notes#compatibility).
 
 Set `JAVA_HOME` to a JDK containing `javac`, and `ANDROID_HOME` to the Android SDK. Select the same Gradle JDK in Android Studio. The SDK path can also be stored in the local `local.properties` file; do not commit machine-specific paths.
 

@@ -2,7 +2,8 @@ apply plugin: 'com.android.application'
 
 android {
     namespace "org.cocos.game"
-    compileSdkVersion PROP_COMPILE_SDK_VERSION.toInteger()
+    compileSdk = PROP_COMPILE_SDK_VERSION.toInteger()
+    buildToolsVersion = PROP_BUILD_TOOLS_VERSION
     ndkVersion "30.0.16248370"
 
     compileOptions {
@@ -12,8 +13,8 @@ android {
 
     defaultConfig {
         applicationId "com.xrysnow.lstgx"
-        minSdkVersion PROP_MIN_SDK_VERSION
-        targetSdkVersion PROP_TARGET_SDK_VERSION
+        minSdk = PROP_MIN_SDK_VERSION.toInteger()
+        targetSdk = PROP_TARGET_SDK_VERSION.toInteger()
         versionCode 1
         versionName "1.0"
 
@@ -97,7 +98,7 @@ android {
             // renderscriptDebuggable false
             minifyEnabled true
             shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (project.hasProperty("RELEASE_STORE_FILE")) {
                 signingConfig signingConfigs.release
             }
@@ -110,7 +111,7 @@ android {
         }
     }
 
-    aaptOptions {
+    androidResources {
         noCompress 'mp3','ogg','wav','mp4','ttf','ttc'
     }
 }
@@ -121,8 +122,7 @@ dependencies {
     implementation fileTree(dir: '../libs', include: ['*.jar','*.aar'])
     implementation fileTree(dir: 'libs', include: ['*.jar','*.aar'])
     implementation fileTree(dir: "../../../cocos-x/cocos/platform/android/java/libs", include: ['*.jar'])
-    implementation project(':libcocos2dx')
-    //implementation project(':libcocos')
+    implementation project(':libcocos')
 }
 
 project.afterEvaluate {

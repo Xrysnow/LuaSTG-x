@@ -232,17 +232,17 @@ cmake --build build/linux-x86_64-debug --target appimage-LuaSTG-x --parallel
 
 | 项目 | 工程要求或默认值 |
 | --- | --- |
-| Gradle Wrapper | 8.14 |
-| Android Gradle Plugin | 8.11.0 |
-| JDK | 至少 17；可使用与 Wrapper 兼容的 JDK 21 |
-| Android SDK Platform | 35 |
-| SDK Build Tools | 准备 35.0.0（AGP 8.11 默认版本） |
+| Gradle Wrapper | 9.3.1 |
+| Android Gradle Plugin | 9.1.1 |
+| JDK | 至少 17，支持 JDK 21 |
+| Android SDK Platform | Android 17（`platforms;android-37.0`，`compileSdk = 37`） |
+| SDK Build Tools | 37.0.0 |
 | NDK | **30.0.16248370** |
 | CMake（Android SDK 内） | **4.1.2** |
-| minSdk / targetSdk | 24 / 35 |
+| minSdk / targetSdk | 24 / 37 |
 | 默认 ABI 列表 | `arm64-v8a:x86_64` |
 
-这些版本由 Gradle 工程声明，并非宿主机器的配置示例。Wrapper 与 Android Gradle Plugin 由工程管理，无需全局安装 Gradle。NDK、CMake 是精确版本，不能只安装任意“r30+”或任意新版 CMake。JDK/Build Tools 要求可对照 [AGP 8.11 兼容表](https://developer.android.com/build/releases/agp-8-11-0-release-notes)。Java 源码的 `VERSION_11` 不等于 Gradle 可以使用 JDK 11 启动。
+工程通过 Wrapper 和构建文件管理 Gradle 与 Android Gradle Plugin。请安装表中指定的 NDK 和 CMake 版本。Java 源码使用 `VERSION_11`，Gradle 需要 JDK 17 或更高版本。详见 [AGP 9.1.1 兼容表](https://developer.android.com/build/releases/agp-9-1-0-release-notes#compatibility)。
 
 设置 `JAVA_HOME` 指向包含 `javac` 的 JDK，`ANDROID_HOME` 指向 Android SDK；Android Studio 中也需选择相同的 Gradle JDK。SDK 路径可写入本机的 `local.properties`，不要提交机器专用路径。
 
