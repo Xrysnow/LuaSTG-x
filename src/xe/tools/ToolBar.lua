@@ -20,7 +20,7 @@ function M:ctor()
     self:addChild(style)
 
     local toolbar_data = require('xe.tools.toolbar_data')
-    local scale = lstg.WindowHelper:getInstance():getDpiScale()
+    local scale = require('imgui.scale').getCurrentScales()
     local img_size = cc.size(24 * scale, 24 * scale)
     for i, v in ipairs(toolbar_data) do
         local sp ---@type cc.Sprite

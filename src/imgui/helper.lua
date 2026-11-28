@@ -97,11 +97,7 @@ function imgui.on(target)
     local io = imgui.getIO()
     -- enable docking
     io.ConfigFlags = bit.bor(io.ConfigFlags, imgui.ConfigFlags.DockingEnable)
-    local st = imgui.getStyle()
-    st.DisplaySafeAreaPadding = cc.p(30, 30)
-    st.TabBorderSize = 1
-    st.TabRounding = 0
-    st.ScrollbarRounding = 0
+    require('imgui.scale').initializeStyle()
     return la
 end
 

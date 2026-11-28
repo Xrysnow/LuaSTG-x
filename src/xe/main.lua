@@ -61,19 +61,16 @@ function M:onCreate()
     im.show()
     im.clear()
 
-    local dpiScale = lstg.WindowHelper:getInstance():getDpiScale()
-    im.getStyle():scaleAllSizes(dpiScale)
-    -- FontGlobalScale will cause blur
-    --im.getIO().FontGlobalScale = dpiScale
+    local uiScale = require('imgui.scale').getCurrentScales()
 
     local cfg = im.ImFontConfig()
     cfg.OversampleH = 2
     cfg.OversampleV = 2
-    if dpiScale >= 1.5 then
+    if uiScale >= 1.5 then
         cfg.OversampleH = 2
         cfg.OversampleV = 1
     end
-    local font_default = im.addFontTTF('font/WenQuanYiMicroHeiMono.ttf', 14 * dpiScale, cfg)
+    local font_default = im.addFontTTF('font/WenQuanYiMicroHeiMono.ttf', 14, cfg)
     self._font_default = font_default
     --
     cfg = im.ImFontConfig()
@@ -81,7 +78,7 @@ function M:onCreate()
     cfg.OversampleV = 3
     cfg.MergeMode = true
     cfg.DstFont = font_default
-    im.addFontTTF('font/NotoSansDisplay-Regular.ttf', 18 * dpiScale, cfg)
+    im.addFontTTF('font/NotoSansDisplay-Regular.ttf', 18, cfg)
     --
     local fa = require('xe.ifont')
     cfg = im.ImFontConfig()
@@ -91,13 +88,13 @@ function M:onCreate()
     cfg.DstFont = font_default
     cfg.GlyphMinAdvanceX = 12
     cfg.GlyphMaxAdvanceX = 12
-    im.addFontTTF('font/' .. fa.FontIconFileName, 14 * dpiScale, cfg)
+    im.addFontTTF('font/' .. fa.FontIconFileName, 14, cfg)
     --
     cfg = im.ImFontConfig()
     cfg.OversampleH = 2
     cfg.OversampleV = 2
     cfg.MergeMode = false
-    local font_mono = im.addFontTTF('font/JetBrainsMono-Regular.ttf', 14 * dpiScale, cfg)
+    local font_mono = im.addFontTTF('font/JetBrainsMono-Regular.ttf', 14, cfg)
     self._font_mono = font_mono
 
     -- Add a CJK fallback source before drawing; JetBrains Mono keeps priority.
@@ -107,7 +104,7 @@ function M:onCreate()
         cfg.OversampleV = 2
         cfg.MergeMode = true
         cfg.DstFont = font_mono
-        im.addFontTTF('font/WenQuanYiMicroHeiMono.ttf', 14 * dpiScale, cfg)
+        im.addFontTTF('font/WenQuanYiMicroHeiMono.ttf', 14, cfg)
     end
 
     --
@@ -177,7 +174,7 @@ function M:onCreate()
 
     im.styleColorsLight()
     self._setting:_applyTheme(setting.xe.theme)
-    im.getStyle().FrameBorderSize = 1
+    im.getStyle().FrameBorderSize = math.floor(uiScale)
 
     self._about = require('imgui.ui.About')()
     self:_addDialog(self._about)

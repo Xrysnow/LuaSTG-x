@@ -81,6 +81,8 @@ local M = {
     render_skip    = 0,
     --
     imgui_visible  = false,
+    imgui_scale    = 0,
+    imgui_font_scale = 100,
     xe             = {
         frame_size             = { 1280, 720 },
         -- editor

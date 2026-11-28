@@ -3,6 +3,7 @@ local base = require('imgui.widgets.Window')
 ---@class im.StyleSetting:im.Window
 local M = class('im.StyleSetting', base)
 local im = imgui
+local scale = require('imgui.scale')
 
 function M:ctor(...)
     base.ctor(self, ...)
@@ -19,7 +20,8 @@ function M:ctor(...)
         im.sameLine()
         ret = im.button('Reset')
         if ret then
-            style.FontScaleMain = 1
+            local _, font = scale.getCurrentScales()
+            style.FontScaleMain = font
         end
         im.separator()
         --

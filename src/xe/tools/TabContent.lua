@@ -10,7 +10,7 @@ end
 
 function M:addContent(icon, tooltip, cb)
     local sp = icon
-    local scale = lstg.WindowHelper:getInstance():getDpiScale()
+    local scale = require('imgui.scale').getCurrentScales()
     local btn, btn_disable = require('xe.util').createButton(sp, 2, scale)
     self:addChild(btn):addChild(btn_disable)
     if cb then
