@@ -1,5 +1,5 @@
 #include "ResTexture.h"
-#include "cocos2d.h"
+#include "cocos.h"
 #include "Renderer.h"
 #include "AppFrame.h"
 

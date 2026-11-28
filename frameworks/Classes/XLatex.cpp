@@ -144,7 +144,7 @@ public:
 	using DrawTextCb = std::function<void(const string&, float, float, TexGraphics2D*)>;
 private:
 	cc::DrawNode* _drawNode = nullptr;
-	//cocos2d::Node* _node = nullptr;
+	//cc::Node* _node = nullptr;
 	DrawTextCb _onDrawText;
 	color _color = 0;
 	TexFont* _font = nullptr;
@@ -212,7 +212,7 @@ public:
 
 	void rotate(float angle) override
 	{
-		//cocos2d::log("[%s] (%.2f)", __FUNCTION__,
+		//cc::log("[%s] (%.2f)", __FUNCTION__,
 		//	angle);
 		curRot += angle;
 		curPos.rotate(cc::Vec2::ZERO, angle);
@@ -221,7 +221,7 @@ public:
 
 	void rotate(float angle, float px, float py) override
 	{
-		//cocos2d::log("[%s1] (%.2f,%.2f,%.2f)", __FUNCTION__,
+		//cc::log("[%s1] (%.2f,%.2f,%.2f)", __FUNCTION__,
 		//	angle, px, py);
 		translate(px, py);
 		rotate(angle);

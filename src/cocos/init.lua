@@ -30,11 +30,25 @@ math.pow = math.pow or function(x, y) return x ^ y end
 cc.Director.setDisplayStats = cc.Director.setStatsDisplay
 cc.Sprite3D = cc.MeshRenderer
 
-require "cocos.cocos2d.Cocos2d"
-require "cocos.cocos2d.Cocos2dConstants"
-require "cocos.cocos2d.functions"
+cc.GLView = cc.RenderView
+cc.GLViewImpl = cc.RenderViewImpl
+if cc.RenderView then
+    cc.RenderView.isOpenGLReady = cc.RenderView.isRenderReady
+end
+cc.Director.getOpenGLView = cc.Director.getRenderView
+cc.Director.setOpenGLView = cc.Director.setRenderView
+cc.Director.setGLDefaultValues = cc.Director.setRenderDefaultValues
+cc.Director.convertToGL = cc.Director.convertToWorldSpace
+cc.Director.getAxmolThreadId = cc.Director.getCocosThreadId
+if cc.Camera then
+    cc.Camera.projectGL = cc.Camera.projectToBottomLeft
+end
+
+require "cocos.core.Cocos"
+require "cocos.core.CocosConstants"
+require "cocos.core.functions"
 if cc.FileDialog then
-    require "cocos.cocos2d.FileDialog"
+    require "cocos.core.FileDialog"
 end
 
 __G__TRACKBACK__ = function(msg)

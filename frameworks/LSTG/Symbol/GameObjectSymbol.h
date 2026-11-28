@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "cocos2d.h"
+#include "cocos.h"
 #include "../Object/GameObject.h"
 #include "../Object/GameObjectPropertyHash.h"
 #include <functional>

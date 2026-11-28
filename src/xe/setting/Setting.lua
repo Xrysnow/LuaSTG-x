@@ -105,10 +105,10 @@ end
 
 function M:_set()
     local setting = self._setting
-    --local glv = cc.Director:getInstance():getOpenGLView()
+    --local renderView = cc.Director:getInstance():getRenderView()
     local fsz = setting.frame_size
     if fsz and require('cocos.framework.device').isDesktop then
-        --glv:setFrameSize(fsz[1], fsz[2])
+        --renderView:setFrameSize(fsz[1], fsz[2])
         lstg.WindowHelper:getInstance():setSize(cc.size(fsz[1], fsz[2])):moveToCenter()
     end
 end
@@ -123,8 +123,8 @@ function M:_update()
     end
     if t % 30 == 0 then
         local s = self._setting
-        local glv = cc.Director:getInstance():getOpenGLView()
-        local fsz = glv:getFrameSize()
+        local renderView = cc.Director:getInstance():getRenderView()
+        local fsz = renderView:getFrameSize()
         s.frame_size = { fsz.x, fsz.y }
         setting.windowsize_w = fsz.x
         setting.windowsize_h = fsz.y

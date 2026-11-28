@@ -9,7 +9,7 @@ if(LSTGX_NO_FAIRY_GUI)
     set(CC_ENABLE_EXT_FAIRYGUI OFF)
 endif()
 
-set(CMAKE_MODULE_PATH ${COCOS2DX_ROOT_PATH}/cmake/Modules/)
+set(CMAKE_MODULE_PATH ${COCOS_ROOT_PATH}/cmake/Modules/)
 
 include(CocosBuildSet)
 set(BUILD_LUA_LIBS ON CACHE BOOL "Build Lua libraries (required by LuaSTG-x)" FORCE)
@@ -18,7 +18,7 @@ message(STATUS "LuaSTG-x: BUILD_LUA_LIBS=ON (required by the application)")
 # Rebuild the auto-link list for this configure; disabled extensions must not persist.
 unset(CC_EXTENSION_LIBS)
 set(CC_EXTENSION_LIBS "" CACHE INTERNAL "extensions for auto link to target application" FORCE)
-add_subdirectory(${COCOS2DX_ROOT_PATH}/cocos ${ENGINE_BINARY_PATH}/cocos/core)
+add_subdirectory(${COCOS_ROOT_PATH}/cocos ${ENGINE_BINARY_PATH}/cocos/core)
 if(APPLE AND XCODE AND TARGET OpenAL)
     # Pin the framework product to CMake's computed link path (lib/$(CONFIG)).
     # OpenAL's own "$(inherited)" CONFIGURATION_BUILD_DIR defers to Xcode's

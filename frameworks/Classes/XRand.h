@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "cocos2d.h"
+#include "cocos.h"
 #include "../Math/XRandom.h"
 #include "RandomWELL512.h"
 

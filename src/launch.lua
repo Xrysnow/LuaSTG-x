@@ -174,7 +174,7 @@ if start_game then
     require('app.views.MainScene').setSkip(true, true)
 end
 
-local glv = cc.Director:getInstance():getOpenGLView()
+local renderView = cc.Director:getInstance():getRenderView()
 
 SetSplash(true)
 SetTitle(require('config').getWindowTitle(setting))
@@ -212,7 +212,7 @@ function lstg.loadSetting(change_vm)
     --    SetVsync(setting.vsync)
     --end
     SetVsync(setting.vsync)
-    glv:setDesignResolutionSize(
+    renderView:setDesignResolutionSize(
             setting.resx, setting.resy, cc.ResolutionPolicy.SHOW_ALL)
     SetTitle(setting.mod)
     --SetWindowed(setting.windowed)
@@ -243,11 +243,11 @@ function lstg.loadSetting(change_vm)
         --end
     end
 
-    local size = glv:getDesignResolutionSize()
+    local size = renderView:getDesignResolutionSize()
     SystemLog(string.format('DesignRes = %d, %d', size.x, size.y))
-    size = glv:getFrameSize()
+    size = renderView:getFrameSize()
     SystemLog(string.format('FrameSize = %d, %d', size.x, size.y))
-    SystemLog(string.format('Scale     = %.3f, %.3f', glv:getScaleX(), glv:getScaleY()))
+    SystemLog(string.format('Scale     = %.3f, %.3f', renderView:getScaleX(), renderView:getScaleY()))
     --SystemLog('setting = \n' .. stringify(_setting))
     --SystemLog('screen = \n' .. stringify(screen))
 end

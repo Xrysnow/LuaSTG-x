@@ -49,7 +49,7 @@ namespace lstg
 		static BOOL IsWindowsVersionOrGreaterWin32(WORD major, WORD minor, WORD sp);
 		static BOOL IsWindows10BuildOrGreaterWin32(WORD build);
 
-		WindowHelperWin32(cc::GLViewImpl* view, HWND handle);
+		WindowHelperWin32(cc::RenderViewImpl* view, HWND handle);
 		~WindowHelperWin32();
 	};
 }

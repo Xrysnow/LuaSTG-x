@@ -1,6 +1,6 @@
 ﻿#pragma once
 #include "ComponentData.h"
-#include "cocos2d.h"
+#include "cocos.h"
 #include "RenderMode.h"
 
 namespace lstg

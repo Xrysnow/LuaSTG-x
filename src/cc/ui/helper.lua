@@ -108,7 +108,7 @@ end
 ---@param widget ccui.Widget
 function M.makeDraggable(widget, limited)
     local _last_touch
-    local glv = cc.Director:getInstance():getOpenGLView()
+    local renderView = cc.Director:getInstance():getRenderView()
     widget:setTouchEnabled(true)
     widget:addTouchEventListener(function(sender, e)
         if e == ccui.TouchEventType.moved then
@@ -119,7 +119,7 @@ function M.makeDraggable(widget, limited)
                 local x, y = position.x, position.y
                 local xx, yy = x + delta.x, y + delta.y
                 if limited then
-                    local sz = glv:getDesignResolutionSize()
+                    local sz = renderView:getDesignResolutionSize()
                     local size = widget:getContentSize()
                     xx = math.max(0, math.min(xx, sz.x - size.x))
                     yy = math.max(0, math.min(yy, sz.y - size.y))

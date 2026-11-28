@@ -22,7 +22,7 @@
  THE SOFTWARE.
  ****************************************************************************/
 #include "main.h"
-#include "cocos2d.h"
+#include "cocos.h"
 #include "AppFrame.h"
 
 USING_NS_CC;

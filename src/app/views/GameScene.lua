@@ -2,7 +2,7 @@
 local Scene = class("GameScene", cc.load("mvc").ViewBase)
 
 local director = cc.Director:getInstance()
-local glv = cc.Director:getInstance():getOpenGLView()
+local renderView = cc.Director:getInstance():getRenderView()
 local game_util = require('game.util')
 
 function Scene:onCreate()
@@ -31,7 +31,7 @@ function Scene:onCreate()
         self:addTouchKey()
     end
 
-    local scale = glv:getDesignResolutionSize().y / 480
+    local scale = renderView:getDesignResolutionSize().y / 480
     SystemLog(string.format(
             'ui scale = %.3f, screen.scale = %.3f', scale, screen.scale))
 end
@@ -141,7 +141,7 @@ if not stage.next_stage then
             stage.current_stage = nil
             lstg.practice = nil
             game_util.stopAudios()
-            glv:setDesignResolutionSize(
+            renderView:setDesignResolutionSize(
                     1706, 960, cc.ResolutionPolicy.SHOW_ALL)
             cc.Director:getInstance():popScene()
         end
@@ -172,7 +172,7 @@ if not stage.next_stage then
     function stage_menu:render()
         --SetViewMode('ui')
         --RenderText('menu', 'stage_menu', 320, 240, 1)
-        --local size = glv:getDesignResolutionSize()
+        --local size = renderView:getDesignResolutionSize()
         --local str=string.format('D res: (%d, %d)', size.width, size.height)
         --RenderText('menu', str, 320, 200, 1)
         --ui.DrawMenuBG()

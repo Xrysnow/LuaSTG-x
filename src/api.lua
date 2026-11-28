@@ -41,7 +41,7 @@ function SetDesignResolution(width, height)
             or width ~= width or height ~= height then
         return false, 'invalid-resolution'
     end
-    local view = cc.Director:getInstance():getOpenGLView()
+    local view = cc.Director:getInstance():getRenderView()
     if not view then return false, 'view-unavailable' end
     view:setDesignResolutionSize(width, height, cc.ResolutionPolicy.SHOW_ALL)
     return true, 'design-resolution-only'
@@ -78,7 +78,7 @@ function ChangeVideoMode(width, height, windowed, vsync)
             if not w:isFullscreen() then
                 return false, 'display-unavailable'
             end
-            --cc.Director:getInstance():getOpenGLView():setFrameSize(width, height)
+            --cc.Director:getInstance():getRenderView():setFrameSize(width, height)
         end
         w:setVsync(vsync)
         SystemLog(string.format(

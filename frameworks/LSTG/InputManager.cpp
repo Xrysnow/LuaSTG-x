@@ -1,5 +1,5 @@
 ﻿#include "InputManager.h"
-#include "cocos2d.h"
+#include "cocos.h"
 #include "platform/TextInputService.h"
 #include "LogSystem.h"
 #include "Util/UtilLua.h"
@@ -45,7 +45,7 @@ bool InputManager::_init()
 {
 	clearState();
 	const auto director = Director::getInstance();
-	if (auto view = director->getOpenGLView())
+	if (auto view = director->getRenderView())
 		view->getTextInputService().setFocusChangedCallback([this](TextInputFocus focus) {
 			// The action that opened the field may already have observed this press.
 			// Subsequent hook repeats must stay with the field until the physical release.
@@ -58,7 +58,7 @@ bool InputManager::_init()
 			textFocused = static_cast<bool>(focus);
 		});
 	auto e = director->getEventDispatcher();
-	// note: EventKeyboard is sent in GLView::pollEvents (called in Director::drawScene),
+	// note: EventKeyboard is sent in RenderView::pollEvents (called in Director::drawScene),
 	// which is before EVENT_BEFORE_UPDATE
 	e->addCustomEventListener(Director::EVENT_AFTER_UPDATE,
 		[this](EventCustom* event)
@@ -102,7 +102,7 @@ bool InputManager::_init()
 bool InputManager::_end()
 {
 	setKeyboardHookEnabled(false);
-	if (auto view = Director::getInstance()->getOpenGLView())
+	if (auto view = Director::getInstance()->getRenderView())
 		view->getTextInputService().setFocusChangedCallback({});
 	textFocused = false;
 	return true;
@@ -357,7 +357,7 @@ LRESULT CALLBACK LowLevelKeyboardProc(
 	{
 		if (nCode != HC_ACTION)
 			break;
-		const auto view = dynamic_cast<GLViewImpl*>(Director::getInstance()->getOpenGLView());
+		const auto view = dynamic_cast<RenderViewImpl*>(Director::getInstance()->getRenderView());
 		if (!view || view->getWindowHandle() != GetForegroundWindow())
 			break;
 		const auto ks = reinterpret_cast<KBDLLHOOKSTRUCT*>(lParam);

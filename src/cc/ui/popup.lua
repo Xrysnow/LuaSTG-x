@@ -8,7 +8,7 @@ function M.pop(parent, widget, color_bg)
     widget:setIgnoreAnchorPointForPosition(false)
     local wsz = widget:getContentSize()
     local dir = cc.Director:getInstance()
-    local sz = dir:getOpenGLView():getDesignResolutionSize()
+    local sz = dir:getRenderView():getDesignResolutionSize()
     local ly = cc.LayerColor:create(color_bg or cc.c4b(0, 0, 0, 127), sz.x, sz.y)
     ly:setIgnoreAnchorPointForPosition(false)
     ly

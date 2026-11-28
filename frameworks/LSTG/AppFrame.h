@@ -50,7 +50,7 @@ namespace lstg
 		static void setCmdLineArgs(const std::vector<std::string>& args);
 		static const char* getBuildDate();
 
-		void initGLContextAttrs() override;
+		void initRenderViewAttributes() override;
 
 		bool applicationDidFinishLaunching() override;
 		void applicationDidEnterBackground() override;

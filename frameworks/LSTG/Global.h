@@ -22,7 +22,7 @@
 #include <unordered_set>
 #include <string>
 
-#include "cocos2d.h"
+#include "cocos.h"
 
 #if CC_TARGET_PLATFORM == CC_PLATFORM_WIN32
 // Keep order

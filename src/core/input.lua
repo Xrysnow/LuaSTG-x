@@ -125,7 +125,7 @@ function MousePositionPre()
 end
 
 local _GetMousePosition = lstg.GetMousePosition
-local glv = cc.Director:getInstance():getOpenGLView()
+local renderView = cc.Director:getInstance():getRenderView()
 
 ---@~chinese 获取鼠标的screen坐标系位置，以窗口左下角为原点。
 ---
@@ -133,12 +133,12 @@ local glv = cc.Director:getInstance():getOpenGLView()
 ---
 ---@return number,number
 function GetMousePosition()
-    local res = glv:getDesignResolutionSize()
-    local rect = glv:getViewPortRect()
+    local res = renderView:getDesignResolutionSize()
+    local rect = renderView:getViewPortRect()
     local x, y = _GetMousePosition()
     y = res.y - y
-    x = x + rect.x / glv:getScaleX()
-    y = y + rect.y / glv:getScaleY()
+    x = x + rect.x / renderView:getScaleX()
+    y = y + rect.y / renderView:getScaleY()
     local scale = screen.scale
     x = x / scale
     y = y / scale

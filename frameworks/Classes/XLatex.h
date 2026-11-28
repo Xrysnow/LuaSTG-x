@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "cocos2d.h"
+#include "cocos.h"
 
 namespace lstg
 {
@@ -21,7 +21,7 @@ namespace lstg
 		float getBaseline() const { return baseline; }
 		cc::Rect getInsets() const { return insets; }
 	private:
-		//cocos2d::RenderTexture* rt = nullptr;
+		//cc::RenderTexture* rt = nullptr;
 		cc::Node* root = nullptr;
 		cc::DrawNode* drawNode = nullptr;
 		float width = 0;

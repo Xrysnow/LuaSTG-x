@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "cocos2d.h"
+#include "cocos.h"
 
 namespace lstg
 {
@@ -72,7 +72,7 @@ namespace lstg
 		}
 
 		// Case-sensitive method names; unknown operations return false.
-		// setDesignResolution denotes GLView design-size control, not a physical resize.
+		// setDesignResolution denotes RenderView design-size control, not a physical resize.
 		virtual bool supportsOperation(const std::string& operation) { return false; }
 	protected:
 		std::string title;
@@ -86,7 +86,7 @@ namespace lstg
 	class WindowHelperDesktop : public WindowHelper
 	{
 	public:
-		explicit WindowHelperDesktop(cc::GLViewImpl* view);
+		explicit WindowHelperDesktop(cc::RenderViewImpl* view);
 		struct VideoMode
 		{
 			int width = 0;
@@ -148,7 +148,7 @@ namespace lstg
 		// it's better to get window dynamicly
 		GLFWwindow* getWindow();
 
-		cc::GLViewImpl* view;
+		cc::RenderViewImpl* view;
 		CursorType curType = ARROW;
 		GLFWcursor* cur_cunstom = nullptr;
 		GLFWcursor* cur_arrow = nullptr;

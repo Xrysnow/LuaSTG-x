@@ -1,5 +1,5 @@
 #import "ConsoleWindowController.h"
-#include "cocos2d.h"
+#include "cocos.h"
 #include "AppFrame.h"
 #include <vector>
 #include <string>

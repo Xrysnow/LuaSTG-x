@@ -22,7 +22,7 @@ THE SOFTWARE.
 
 ]]
 
--- Cocos2d-Lua core functions
+-- Cocos Lua core functions
 cc.loaded_packages = {}
 local loaded_packages = cc.loaded_packages
 

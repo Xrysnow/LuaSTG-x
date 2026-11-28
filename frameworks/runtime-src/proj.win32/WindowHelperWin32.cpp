@@ -235,7 +235,7 @@ BOOL WindowHelperWin32::IsWindows10BuildOrGreaterWin32(WORD build)
 	return 0;
 }
 
-WindowHelperWin32::WindowHelperWin32(cc::GLViewImpl* view, HWND handle)
+WindowHelperWin32::WindowHelperWin32(cc::RenderViewImpl* view, HWND handle)
 	: WindowHelperDesktop(view), m_hWnd(handle), m_bShow(false), m_CaptionText(L"")
 {
 }

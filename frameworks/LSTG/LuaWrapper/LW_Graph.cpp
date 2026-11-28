@@ -157,8 +157,8 @@ LUA_REGISTER_FUNC_DEF(lstg, SetMSAALevel)
 	if (MSAALevels.find(level) != MSAALevels.end())
 	{
 		ok = true;
-		GLContextAttrs glContextAttrs = { 8, 8, 8, 8, 24, 8, level };
-		GLView::setGLContextAttrs(glContextAttrs);
+		RenderViewAttributes renderViewAttributes = { 8, 8, 8, 8, 24, 8, level };
+		RenderView::setRenderViewAttributes(renderViewAttributes);
 	}
 	lua_pushboolean(L, ok);
 	return 1;

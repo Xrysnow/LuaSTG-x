@@ -8,14 +8,14 @@
 local TouchKey = require('cc.TouchKey')
 local tk_bg = 'res/touchkey_bg.png'
 local font = 'font/WenQuanYiMicroHeiMono.ttf'
---local glv = cc.Director:getInstance():getOpenGLView()
+--local renderView = cc.Director:getInstance():getRenderView()
 
 local function createKeys(parent)
     cc.Image:setPNGPremultipliedAlphaEnabled(true)
     local tex = cc.Director:getInstance():getTextureCache():addImage(tk_bg)
     cc.Image:setPNGPremultipliedAlphaEnabled(false)
 
-    local size = cc.Director:getInstance():getOpenGLView():getDesignResolutionSize()
+    local size = cc.Director:getInstance():getRenderView():getDesignResolutionSize()
     local scale_pos = math.min(size.x / 640, size.y / 480)
     local scale_size = scale_pos * 0.65
     local fontsize = scale_size * 18
@@ -67,7 +67,7 @@ local function CreateControllerUI(parent)
     parent:addChild(keys)
     local width, height
     local function layout()
-        local size = cc.Director:getInstance():getOpenGLView():getDesignResolutionSize()
+        local size = cc.Director:getInstance():getRenderView():getDesignResolutionSize()
         if size.x ~= width or size.y ~= height then
             width, height = size.x, size.y
             keys:removeAllChildren()

@@ -3,7 +3,7 @@ local M = class('Launcher', require('cc.ViewBase'))
 local im = imgui
 local director = cc.Director:getInstance()
 local gamepad = require('platform.GamepadActions')
-local gp = require('cocos.cocos2d.Gamepad')
+local gp = require('cocos.core.Gamepad')
 local imguiScale = require('imgui.scale')
 
 local function tr(en, zh)

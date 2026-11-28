@@ -25,8 +25,8 @@
  ****************************************************************************/
 
 #import "RootViewController.h"
-#import "cocos2d.h"
-#import "platform/ios/EAGLView-ios.h"
+#import "cocos.h"
+#import "platform/ios/CCRenderView-ios.h"
 
 
 @implementation RootViewController
@@ -43,20 +43,20 @@
 
 // Implement loadView to create a view hierarchy programmatically, without using a nib.
 - (void)loadView {
-    // Initialize the CCEAGLView
-    CCEAGLView *eaglView = [CCEAGLView viewWithFrame: [UIScreen mainScreen].bounds
-                                         pixelFormat: (__bridge NSString *)cc::GLViewImpl::_pixelFormat
-                                         depthFormat: cc::GLViewImpl::_depthFormat
+    // Initialize the CCRenderView
+    CCRenderView *nativeView = [CCRenderView viewWithFrame: [UIScreen mainScreen].bounds
+                                         pixelFormat: (__bridge NSString *)cc::RenderViewImpl::_pixelFormat
+                                         depthFormat: cc::RenderViewImpl::_depthFormat
                                   preserveBackbuffer: NO
                                           sharegroup: nil
                                        multiSampling: NO
                                      numberOfSamples: 0 ];
     
     // Enable or disable multiple touches
-    [eaglView setMultipleTouchEnabled:NO];
+    [nativeView setMultipleTouchEnabled:NO];
     
-    // Set EAGLView as view of RootViewController
-    self.view = eaglView;
+    // Set CCRenderView as view of RootViewController
+    self.view = nativeView;
 }
 
 // Implement viewDidLoad to do additional setup after loading the view, typically from a nib.
@@ -87,15 +87,15 @@
 - (void)didRotateFromInterfaceOrientation:(UIInterfaceOrientation)fromInterfaceOrientation {
     [super didRotateFromInterfaceOrientation:fromInterfaceOrientation];
 
-    auto glview = cc::Director::getInstance()->getOpenGLView();
+    auto renderView = cc::Director::getInstance()->getRenderView();
 
-    if (glview)
+    if (renderView)
     {
-        CCEAGLView *eaglview = (__bridge CCEAGLView *)glview->getEAGLView();
+        CCRenderView *nativeView = (__bridge CCRenderView *)renderView->getNativeView();
 
-        if (eaglview)
+        if (nativeView)
         {
-            CGSize s = CGSizeMake([eaglview getWidth], [eaglview getHeight]);
+            CGSize s = CGSizeMake([nativeView getWidth], [nativeView getHeight]);
             cc::Application::getInstance()->applicationScreenSizeChanged((int) s.width, (int) s.height);
         }
     }

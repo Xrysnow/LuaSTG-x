@@ -4,7 +4,7 @@ set(EXTERNAL_LIBS "")
 set(LSTGX_MOD_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/frameworks)
 set(LSTGX_EXT_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/frameworks/external)
 
-# Embed the FFmpeg framework linked by cocos2d.
+# Embed the FFmpeg framework linked by cocos.
 if(APPLE AND CC_ENABLE_VIDEO_TEXTURE)
 	if(XCODE)
 		# Xcode selects the slice and embeds/signs its dynamic framework.

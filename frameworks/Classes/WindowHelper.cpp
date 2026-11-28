@@ -24,7 +24,7 @@ namespace
 	public:
 		Size getSize() override
 		{
-			const auto view = dynamic_cast<GLViewImpl*>(Director::getInstance()->getOpenGLView());
+			const auto view = dynamic_cast<RenderViewImpl*>(Director::getInstance()->getRenderView());
 			return view ? view->getNativeSurfaceSize() : Size{};
 		}
 
@@ -66,13 +66,13 @@ namespace
 WindowHelper* WindowHelper::getInstance()
 {
 #if CC_TARGET_PLATFORM == CC_PLATFORM_WIN32
-	auto view = dynamic_cast<GLViewImpl*>(Director::getInstance()->getOpenGLView());
+	auto view = dynamic_cast<RenderViewImpl*>(Director::getInstance()->getRenderView());
 	CC_ASSERT(view);
 	static WindowHelperWin32 instance(
 		view,
 		view->getWin32Window());
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_MAC)||(CC_TARGET_PLATFORM == CC_PLATFORM_LINUX)
-	auto view = dynamic_cast<GLViewImpl*>(Director::getInstance()->getOpenGLView());
+	auto view = dynamic_cast<RenderViewImpl*>(Director::getInstance()->getRenderView());
 	assert(view);
 	static WindowHelperDesktop instance(view);
 #elif CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID
@@ -85,7 +85,7 @@ WindowHelper* WindowHelper::getInstance()
 
 #ifdef CC_PLATFORM_PC
 
-WindowHelperDesktop::WindowHelperDesktop(GLViewImpl* view): view(view)
+WindowHelperDesktop::WindowHelperDesktop(RenderViewImpl* view): view(view)
 {
 	cur_arrow = glfwCreateStandardCursor(GLFW_ARROW_CURSOR);
 	cur_ibeam = glfwCreateStandardCursor(GLFW_IBEAM_CURSOR);
@@ -326,7 +326,7 @@ std::vector<cc::Vec2> WindowHelperDesktop::enumDisplayResolution()
 {
 	std::vector<cc::Vec2> res{};
 	auto current = view->getCurrentDisplayInfo();
-	GLFWmonitor* monitor = current ? GLViewImpl::resolveDisplayMonitor(current->id) : nullptr;
+	GLFWmonitor* monitor = current ? RenderViewImpl::resolveDisplayMonitor(current->id) : nullptr;
 	if (!monitor)
 		return res;
 	int count = 0;
@@ -360,18 +360,18 @@ GLFWwindow* WindowHelperDesktop::getWindow()
 cc::IntrusivePtr<MonitorHelper> MonitorHelper::getByDisplayId(cc::DisplayId id)
 {
 #ifdef CC_PLATFORM_PC
-    if (GLViewImpl::resolveDisplayMonitor(id))
+    if (RenderViewImpl::resolveDisplayMonitor(id))
         return cc::IntrusivePtr<MonitorHelper>{new MonitorHelperDesktop(id)};
 #endif
     return nullptr;
 }
 
 #ifdef CC_PLATFORM_PC
-bool MonitorHelperDesktop::isValid() { return GLViewImpl::resolveDisplayMonitor(id) != nullptr; }
+bool MonitorHelperDesktop::isValid() { return RenderViewImpl::resolveDisplayMonitor(id) != nullptr; }
 
 cc::Vec2 MonitorHelperDesktop::getPosition()
 {
-	auto handle = GLViewImpl::resolveDisplayMonitor(id);
+	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return {};
 	int x = 0;
 	int y = 0;
@@ -381,7 +381,7 @@ cc::Vec2 MonitorHelperDesktop::getPosition()
 
 cc::Rect MonitorHelperDesktop::getWorkarea()
 {
-	auto handle = GLViewImpl::resolveDisplayMonitor(id);
+	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return {};
 	int x = 0;
 	int y = 0;
@@ -393,7 +393,7 @@ cc::Rect MonitorHelperDesktop::getWorkarea()
 
 cc::Vec2 MonitorHelperDesktop::getPhysicalSize()
 {
-	auto handle = GLViewImpl::resolveDisplayMonitor(id);
+	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return {};
 	int w = 0;
 	int h = 0;
@@ -403,7 +403,7 @@ cc::Vec2 MonitorHelperDesktop::getPhysicalSize()
 
 cc::Vec2 MonitorHelperDesktop::getContentScale()
 {
-	auto handle = GLViewImpl::resolveDisplayMonitor(id);
+	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return {};
 	float x = 0;
 	float y = 0;
@@ -413,7 +413,7 @@ cc::Vec2 MonitorHelperDesktop::getContentScale()
 
 std::string MonitorHelperDesktop::getName()
 {
-	auto handle = GLViewImpl::resolveDisplayMonitor(id);
+	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return {};
 	const auto s = glfwGetMonitorName(handle);
 	return s ? s : "";
@@ -421,7 +421,7 @@ std::string MonitorHelperDesktop::getName()
 
 std::vector<MonitorHelper::VideoMode> MonitorHelperDesktop::getVideoModes()
 {
-	auto handle = GLViewImpl::resolveDisplayMonitor(id);
+	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return {};
 	std::vector<VideoMode> ret;
 	int count = 0;
@@ -436,7 +436,7 @@ std::vector<MonitorHelper::VideoMode> MonitorHelperDesktop::getVideoModes()
 
 MonitorHelper::VideoMode MonitorHelperDesktop::getCurrentVideoMode()
 {
-	auto handle = GLViewImpl::resolveDisplayMonitor(id);
+	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return {};
 	const auto v = glfwGetVideoMode(handle);
 	if (!v)
@@ -446,14 +446,14 @@ MonitorHelper::VideoMode MonitorHelperDesktop::getCurrentVideoMode()
 
 void MonitorHelperDesktop::setGamma(float gamma)
 {
-	auto handle = GLViewImpl::resolveDisplayMonitor(id);
+	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return;
 	glfwSetGamma(handle, gamma);
 }
 
 MonitorHelper::GammaRamp MonitorHelperDesktop::getGammaRamp()
 {
-	auto handle = GLViewImpl::resolveDisplayMonitor(id);
+	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return {};
 	const auto ramp = glfwGetGammaRamp(handle);
 	if (!ramp)
@@ -467,7 +467,7 @@ MonitorHelper::GammaRamp MonitorHelperDesktop::getGammaRamp()
 
 void MonitorHelperDesktop::setGammaRamp(const GammaRamp& ramp)
 {
-	auto handle = GLViewImpl::resolveDisplayMonitor(id);
+	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return;
 	const auto size = std::min({ ramp[0].size(),ramp[1].size(),ramp[2].size() });
 	const GLFWgammaramp v = {

@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "cocos2d.h"
+#include "cocos.h"
 #include "../Math/XCollision.h"
 #include "RenderMode.h"
 #include <string>

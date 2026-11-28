@@ -6,8 +6,8 @@ function M:ctor(title, msg, param)
 
     local dir = cc.Director:getInstance()
     local sc = dir:getRunningScene()
-    local glv = dir:getOpenGLView()
-    local sz = glv:getDesignResolutionSize()
+    local renderView = dir:getRenderView()
+    local sz = renderView:getDesignResolutionSize()
     local helper = require('cc.ui.helper')
     local size_min = param.minSize
     local size_max = param.maxSize

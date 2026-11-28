@@ -1,4 +1,4 @@
-local gp = require('cocos.cocos2d.Gamepad')
+local gp = require('cocos.core.Gamepad')
 local M = {}
 
 local groups = { 'keys', 'keysys' }

@@ -21,6 +21,7 @@ android {
         externalNativeBuild {
             cmake {
                 arguments "-DCMAKE_FIND_ROOT_PATH=", "-DANDROID_STL=c++_shared", "-DANDROID_TOOLCHAIN=clang", "-DANDROID_ARM_NEON=TRUE", "-DANDROID_LD=gold"
+                targets "cocos"
                 def videoTexture = project.findProperty("CC_ENABLE_VIDEO_TEXTURE")
                 if (videoTexture != null) {
                     arguments "-DCC_ENABLE_VIDEO_TEXTURE=${videoTexture}"

@@ -33,7 +33,7 @@ function DemoScene:continueInit()
     self._view = view
     self._groot:addChild(self._view)
     local sz = view:getSize()
-    local des = cc.Director:getInstance():getOpenGLView():getDesignResolutionSize()
+    local des = cc.Director:getInstance():getRenderView():getDesignResolutionSize()
     local scale = math.min(des.x / sz.x, des.y / sz.y)
     view:setScale(scale, scale)
     --

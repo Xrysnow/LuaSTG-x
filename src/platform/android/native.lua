@@ -5,7 +5,7 @@
 ---
 
 local M = {}
-local luaj = require('cocos.cocos2d.luaj')
+local luaj = require('cocos.core.luaj')
 local call = luaj.callStaticMethod
 local osname = lstg.GetPlatform()
 
@@ -32,11 +32,13 @@ function M.getAssetsPath()
 end
 
 ---@return string
-function M.getCocos2dxPackageName()
+function M.getCocosPackageName()
     local methodName = 'getPackageName'
     local sig = '()Ljava/lang/String;'
     return jCall(andHelper, methodName, {}, sig)
 end
+
+M.getCocos2dxPackageName = M.getCocosPackageName
 
 ---vibrate
 ---@param duration number @duration in seconds
@@ -200,7 +202,7 @@ function M.getNativeInfo()
     local ret = {}
     if osname == 'android' then
         ret['AssetsPath'] = M.getAssetsPath()
-        ret['PackageName'] = M.getCocos2dxPackageName()
+        ret['PackageName'] = M.getCocosPackageName()
         ret['Version'] = M.getVersion()
         ret['DPI'] = M.getDPI()
         ret['InternalDataPath'] = M.getInternalDataPath()

@@ -229,7 +229,7 @@ and the [standalone cocos-x demo build](../../frameworks/cocos-x/templates/READM
 
 ### Prerequisites
 
-Open `frameworks/runtime-src/proj.android/` in Android Studio, or use its Gradle Wrapper. Build APKs through Gradle: building only the CMake target `cocos2dlua` does not produce a complete APK.
+Open `frameworks/runtime-src/proj.android/` in Android Studio, or use its Gradle Wrapper. Gradle builds the CMake application target `cocos` and packages `libcocos.so` into the APK.
 
 | Component | Project requirement or default |
 | --- | --- |

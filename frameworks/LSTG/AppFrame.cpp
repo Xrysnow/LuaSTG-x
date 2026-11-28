@@ -88,11 +88,11 @@ const char* AppFrame::getBuildDate()
 	return __DATE__;
 }
 
-void AppFrame::initGLContextAttrs()
+void AppFrame::initRenderViewAttributes()
 {
 	// set OpenGL context attributes: red,green,blue,alpha,depth,stencil,msaa
-	GLContextAttrs glContextAttrs = { 8, 8, 8, 8, 24, 8, 0 };
-	GLView::setGLContextAttrs(glContextAttrs);
+	RenderViewAttributes renderViewAttributes = { 8, 8, 8, 8, 24, 8, 0 };
+	RenderView::setRenderViewAttributes(renderViewAttributes);
 }
 // if you want to use the package manager to install more packages, 
 // don't modify or remove this function
@@ -229,7 +229,7 @@ ccexp = ccexp or {}
 	XINFO("\n    execute %s", fullPath.c_str());
 
 	engine->executeScriptFile(LLAUNCH_SCRIPT);
-	if (!Director::getInstance()->getOpenGLView())
+	if (!Director::getInstance()->getRenderView())
 	{
 		XERROR("no view created");
 		// this will give error message
@@ -370,10 +370,10 @@ bool AppFrame::frameInit()
 	}
 
 	auto director = Director::getInstance();
-	auto glv = director->getOpenGLView();
-	if (!glv)
+	auto renderView = director->getRenderView();
+	if (!renderView)
 	{
-		LERROR("OpenGLView not initialized");
+		LERROR("RenderView not initialized");
 		return false;
 	}
 
@@ -420,16 +420,16 @@ bool AppFrame::frameInit()
 
 	// focus callback
 #ifdef CC_PLATFORM_PC
-	e->addCustomEventListener(GLViewImpl::EVENT_WINDOW_FOCUSED, [](EventCustom*) {
+	e->addCustomEventListener(RenderViewImpl::EVENT_WINDOW_FOCUSED, [](EventCustom*) {
 		LuaEngine::getInstance()->executeGlobalFunction(LFUNC_GAINFOCUS);
 	});
-	e->addCustomEventListener(GLViewImpl::EVENT_WINDOW_UNFOCUSED, [](EventCustom*) {
+	e->addCustomEventListener(RenderViewImpl::EVENT_WINDOW_UNFOCUSED, [](EventCustom*) {
 		InputManager::getInstance()->clearState();
 		LuaEngine::getInstance()->executeGlobalFunction(LFUNC_LOSEFOCUS);
 	});
 
-	//e->addCustomEventListener(GLViewImpl::EVENT_WINDOW_RESIZED, [](EventCustom*) {
-	//	LINFO("glview_window_resized");
+	//e->addCustomEventListener(RenderViewImpl::EVENT_WINDOW_RESIZED, [](EventCustom*) {
+	//	LINFO("renderview_window_resized");
 	//});
 #endif
 
@@ -591,7 +591,7 @@ int AppFrame::run()
 		if (timeBeginPeriod(wTimerRes) != TIMERR_NOERROR)
 			wTimerRes = 0;
 	}
-	initGLContextAttrs();
+	initRenderViewAttributes();
 	if (!applicationDidFinishLaunching())
 	{
 		if (wTimerRes)
@@ -600,8 +600,8 @@ int AppFrame::run()
 	}
 
 	auto director = Director::getInstance();
-	auto glview = director->getOpenGLView();
-	glview->retain();
+	auto renderView = director->getRenderView();
+	renderView->retain();
 	LARGE_INTEGER freq;
 	QueryPerformanceFrequency(&freq);
 	Win32FramePacer pacer(freq.QuadPart);
@@ -619,7 +619,7 @@ int AppFrame::run()
 	e->addEventListenerWithFixedPriority(listener2, 1);
 	// TODO: why glfwPollEvents become slow sometimes?
 
-	while (!glview->windowShouldClose())
+	while (!renderView->windowShouldClose())
 	{
 		if (pacer.beforePoll(_animationInterval.QuadPart, drewFrame))
 			++dropCounter;
@@ -627,18 +627,18 @@ int AppFrame::run()
 		XProfiler::getInstance()->tic("pullEvents");
 		director->mainLoop();
 
-		if (!glview->windowShouldClose() && !director->isValid())
+		if (!renderView->windowShouldClose() && !director->isValid())
 		{
-			glview->pollEvents();
+			renderView->pollEvents();
 		}
 	}
-	if (glview->isOpenGLReady())
+	if (renderView->isRenderReady())
 	{
 		director->end();
 		director->mainLoop();
 		director = nullptr;
 	}
-	glview->release();
+	renderView->release();
 	if (wTimerRes != 0)
 	{
 		timeEndPeriod(wTimerRes);

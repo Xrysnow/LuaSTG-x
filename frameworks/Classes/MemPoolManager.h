@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "cocos2d.h"
+#include "cocos.h"
 #include "ArrayObjectPool.hpp"
 #include "XTrianglesCommand.h"
 #include "Object/GameObjectBentLaser.h"

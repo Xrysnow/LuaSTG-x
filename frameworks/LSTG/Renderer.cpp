@@ -67,8 +67,8 @@ XRenderer::~XRenderer()
 bool XRenderer::init()
 {
 	auto director = Director::getInstance();
-	const auto glv = director->getOpenGLView();
-	if (!glv)
+	const auto renderView = director->getRenderView();
+	if (!renderView)
 		return false;
 	auto p = getInstance();
 	p->pRenderer = director->getRenderer();
@@ -237,7 +237,7 @@ bool XRenderer::beginScene()noexcept
 	labelPool.restore();
 	renderTargetUsed.clear();
 
-	// Store glViewport, ProjectionMatrix; Load currentProjection
+	// Store the viewport and projection matrix, then load the current projection.
 	const auto f = [=]() {
 		storeViewport = pRenderer->getViewport();
 		storeProjection = Director::getInstance()->getMatrix(MATRIX_STACK_TYPE::MATRIX_STACK_PROJECTION);
@@ -692,7 +692,7 @@ bool XRenderer::postEffect(ResRenderTarget* p, ResFX* shader, RenderMode* blend)
 		return false;
 	}
 
-	const auto screenSize = Director::getInstance()->getOpenGLView()->getDesignResolutionSize();
+	const auto screenSize = Director::getInstance()->getRenderView()->getDesignResolutionSize();
 	shader->setScreenSize(Vec2(screenSize.width, screenSize.height));
 	shader->setViewport(currentVP);
 
@@ -938,8 +938,8 @@ void XRenderer::frameBufferStart()
 {
 	if (!bUseFrameBuffer)
 		return;
-	const auto glv = Director::getInstance()->getOpenGLView();
-	const auto& dsize = glv->getDesignResolutionSize();
+	const auto renderView = Director::getInstance()->getRenderView();
+	const auto& dsize = renderView->getDesignResolutionSize();
 	const auto dh = int(dsize.height);
 	const auto dw = int(dsize.width);
 
@@ -992,7 +992,7 @@ void XRenderer::frameBufferEnd()
 	flushTriangles();
 	frameBuffer->setGlobalZOrder(std::numeric_limits<float>::max());
 	frameBuffer->end();
-	const auto view = Director::getInstance()->getOpenGLView();
+	const auto view = Director::getInstance()->getRenderView();
 	const auto fsize = view->getFrameSize();
 	if (fsize.width != _lastFrameSize.width || fsize.height != _lastFrameSize.height)
 	{

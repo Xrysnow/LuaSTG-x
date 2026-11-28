@@ -17,7 +17,7 @@ function M.renderContent()
     local platform = _platform[app:getTargetPlatform() + 1]
     local lang = _languages[app:getCurrentLanguage() + 1] or 'unknown'
     local cfg = cc.Configuration:getInstance()
-    local cc_version = cfg:getValue('cocos2d.x.version', 'N/A')
+    local cc_version = cfg:getValue('cocos.version', 'N/A')
     local backend_device = cfg:getValue('renderer', 'N/A')
     local backend_version = cfg:getValue('version', 'N/A')
     local build_date = lstg.GetBuildDate and lstg.GetBuildDate() or 'N/A'

@@ -2,18 +2,18 @@ set(LIB_NAME x_math)
 
 set(INCLUDES
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${COCOS2DX_ROOT_PATH}/cocos
-    ${COCOS2DX_ROOT_PATH}/cocos/base
-    ${COCOS2DX_ROOT_PATH}/cocos/platform
-    ${COCOS2DX_ROOT_PATH}/extensions
-    ${COCOS2DX_ROOT_PATH}/external
-    ${COCOS2DX_ROOT_PATH}/external/glfw3/include/win32
-    ${COCOS2DX_ROOT_PATH}/external/glfw/include/GLFW
-    ${COCOS2DX_ROOT_PATH}/external/win32-specific/gles/include/OGLES
+    ${COCOS_ROOT_PATH}/cocos
+    ${COCOS_ROOT_PATH}/cocos/base
+    ${COCOS_ROOT_PATH}/cocos/platform
+    ${COCOS_ROOT_PATH}/extensions
+    ${COCOS_ROOT_PATH}/external
+    ${COCOS_ROOT_PATH}/external/glfw3/include/win32
+    ${COCOS_ROOT_PATH}/external/glfw/include/GLFW
+    ${COCOS_ROOT_PATH}/external/win32-specific/gles/include/OGLES
 )
 if(BUILD_LUA_LIBS)
     list(APPEND INCLUDES
-        ${COCOS2DX_ROOT_PATH}/external/lua/tolua)
+        ${COCOS_ROOT_PATH}/external/lua/tolua)
 endif()
 foreach(dir ${INCLUDES})
     if(EXISTS ${dir})
@@ -51,9 +51,9 @@ set(SOURCE
 )
 
 add_library(${LIB_NAME} STATIC ${SOURCE} ${HEADER})
-add_dependencies(${LIB_NAME} cocos2d)
-use_cocos2dx_compile_define(${LIB_NAME})
-use_cocos2dx_compile_options(${LIB_NAME})
+add_dependencies(${LIB_NAME} ${COCOS_CORE_LIB})
+use_cocos_compile_define(${LIB_NAME})
+use_cocos_compile_options(${LIB_NAME})
 
 if(BUILD_LUA_LIBS)
     target_compile_definitions(${LIB_NAME} PUBLIC _USRLUASTATIC)

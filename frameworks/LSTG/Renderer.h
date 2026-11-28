@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "cocos2d.h"
+#include "cocos.h"
 #include "RenderMode.h"
 #include "LabelPool.h"
 #include "MemPoolManager.h"
@@ -80,7 +80,7 @@ private:
 
 	public:
 		void updateRenderMode(RenderMode* m);
-		//TODO: should be set before GLViewImpl::create
+		//TODO: should be set before RenderViewImpl::create
 		void setAALevel(int lv)noexcept;
 		void setVsync(bool v)noexcept;
 		bool isVsync() const noexcept;

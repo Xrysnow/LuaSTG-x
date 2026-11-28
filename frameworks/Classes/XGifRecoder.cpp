@@ -45,7 +45,7 @@ bool GifRecoder::save(const std::string& path)
 	std::stringstream out;
 	if (!burstLinker.init(out, area.size.width, area.size.height, 0, 0))
 		return false;
-	//cocos2d::Vector<cocos2d::Image*> imgs;
+	//cc::Vector<cc::Image*> imgs;
 	//for (auto& cap : captures)
 	//	imgs.pushBack(cap->newImage(false));
 	for (auto i = 0u; i < captures.size(); ++i)

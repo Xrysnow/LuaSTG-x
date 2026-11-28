@@ -23,7 +23,7 @@ CC_DESIGN_RESOLUTION = {
 --
 local M = {}
 
-local json = require('cocos.cocos2d.json')
+local json = require('cocos.core.json')
 local defaults = require('default_setting')
 
 local settingPath = 'setting'
@@ -65,7 +65,7 @@ if isDesktop and M.setting.transparent then
 end
 
 local director = cc.Director:getInstance()
-local view = director:getOpenGLView()
+local view = director:getRenderView()
 
 local function rect(_x, _y, _width, _height)
     return { x = _x, y = _y, width = _width, height = _height }
@@ -74,18 +74,18 @@ if not view then
     local setting = M.setting
     local title = M.getWindowTitle(setting)
     if not setting.windowed then
-        view = cc.GLViewImpl:createWithFullScreen(title)
+        view = cc.RenderViewImpl:createWithFullScreen(title)
     end
     -- Locked/disconnected displays may not expose a fullscreen mode.
     if not view then
         local frame = rect(0, 0, setting.windowsize_w, setting.windowsize_h)
         if isDesktop and setting.resizable then
-            view = cc.GLViewImpl:createWithRect(title, frame, 1, true)
+            view = cc.RenderViewImpl:createWithRect(title, frame, 1, true)
         else
-            view = cc.GLViewImpl:createWithRect(title, frame)
+            view = cc.RenderViewImpl:createWithRect(title, frame)
         end
     end
-    director:setOpenGLView(view)
+    director:setRenderView(view)
     if lstg.GetPlatform() == 'linux' then
         view:setIcon('icon.png')
     end

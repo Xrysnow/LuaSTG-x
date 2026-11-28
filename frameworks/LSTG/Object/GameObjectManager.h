@@ -191,7 +191,7 @@ namespace lstg
 		// __newindex metamethod for game object
 		int SetAttr(lua_State* L);
 
-		// bind a cocos2d::Node instance on the game object
+		// bind a cc::Node instance on the game object
 		int BindNode(lua_State* L) noexcept;
 
 		// push internal object table

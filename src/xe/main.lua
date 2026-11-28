@@ -1,6 +1,6 @@
 ---@class xe.main:ViewBase
 local M = class('xe.main', cc.load('mvc').ViewBase)
-local glv = cc.Director:getInstance():getOpenGLView()
+local renderView = cc.Director:getInstance():getRenderView()
 local im = imgui
 local wi = require('imgui.Widget')
 ---@type xe.main
@@ -122,7 +122,7 @@ function M:onCreate()
 
         if bg then
             im.getStyle().Alpha = 0.85
-            local fsz = glv:getFrameSize()
+            local fsz = renderView:getFrameSize()
             local dl = im.getBackgroundDrawList()
             local pos = im.getWindowPos()
             local scale = math.max(fsz.x / bg_sz.x, fsz.y / bg_sz.y)
@@ -215,7 +215,7 @@ function M._menu()
             im.endMenu()
         end
     end
-    --local fsz = glv:getFrameSize()
+    --local fsz = renderView:getFrameSize()
     --im.text(('(%d, %d)'):format(fsz.x, fsz.y))
     if require('cocos.framework.device').isMobile then
         local pos = im.getIO().MousePos

@@ -2,7 +2,7 @@
 
 #include "base/Director.h"
 #include "base/Macros.h"
-#include "platform/GLView.h"
+#include "platform/RenderView.h"
 #include "platform/TextInputIndex.h"
 #include "platform/TextInputService.h"
 
@@ -480,7 +480,7 @@ namespace
 
 	int mainWindow(lua_State* L)
 	{
-		auto* view = Director::getInstance()->getOpenGLView();
+		auto* view = Director::getInstance()->getRenderView();
 		const auto window = view ? view->getTextInputWindow() : 0;
 		if (!window)
 			return pushFailure(L, TextInputError::invalidWindow);
@@ -490,7 +490,7 @@ namespace
 
 	int begin(lua_State* L)
 	{
-		auto* view = Director::getInstance()->getOpenGLView();
+		auto* view = Director::getInstance()->getRenderView();
 		if (!view)
 			return pushFailure(L, TextInputError::invalidWindow);
 

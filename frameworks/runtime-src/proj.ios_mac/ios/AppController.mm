@@ -25,7 +25,7 @@
  ****************************************************************************/
 
 #import "AppController.h"
-#import "cocos2d.h"
+#import "cocos.h"
 #import "AppFrame.h"
 #import "RootViewController.h"
 #import "platform/ios/DirectorCaller-ios.h"
@@ -62,8 +62,8 @@ API_AVAILABLE(ios(13.0))
 
 - (BOOL)attachWindow:(UIWindow*)gameWindow {
     if (!_viewController) {
-        lstg::AppFrame::getInstance()->initGLContextAttrs();
-        cc::GLViewImpl::convertAttrs();
+        lstg::AppFrame::getInstance()->initRenderViewAttributes();
+        cc::RenderViewImpl::convertAttrs();
         _viewController = [[RootViewController alloc] init];
     }
 
@@ -74,9 +74,9 @@ API_AVAILABLE(ios(13.0))
         return YES; // Reconnect the existing engine view after a scene disconnect.
     }
 
-    auto view = cc::GLViewImpl::createWithEAGLView((__bridge void*)_viewController.view);
+    auto view = cc::RenderViewImpl::createWithNativeView((__bridge void*)_viewController.view);
     if (view) {
-        cc::Director::getInstance()->setOpenGLView(view);
+        cc::Director::getInstance()->setRenderView(view);
         // iOS starts its display link and returns before the first frame.
         if (lstg::AppFrame::getInstance()->run() == 0) {
             _running = YES;

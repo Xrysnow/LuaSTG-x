@@ -25,7 +25,7 @@ THE SOFTWARE.
 local display = {}
 
 local director = cc.Director:getInstance()
-local view = director:getOpenGLView()
+local view = director:getRenderView()
 
 if not view then
     local width = 960
@@ -38,8 +38,8 @@ if not view then
             height = CC_DESIGN_RESOLUTION.height
         end
     end
-    view = cc.GLViewImpl:createWithRect(CC_WINDOW_TITLE or "cocos-x", cc.rect(0, 0, width, height))
-    director:setOpenGLView(view)
+    view = cc.RenderViewImpl:createWithRect(CC_WINDOW_TITLE or "cocos-x", cc.rect(0, 0, width, height))
+    director:setRenderView(view)
 end
 
 local textureCache = director:getTextureCache()

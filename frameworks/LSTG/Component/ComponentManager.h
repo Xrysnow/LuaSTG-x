@@ -1,6 +1,6 @@
 ﻿#pragma once
 #include "ComponentData.h"
-#include "cocos2d.h"
+#include "cocos.h"
 #include "Resource/ResSprite.h"
 #include "../Classes/XTrianglesCommand.h"
 #include "Object/GameObjectPool.h"

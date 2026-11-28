@@ -1,5 +1,5 @@
 ﻿#include "XInfoware.h"
-#include "cocos2d.h"
+#include "cocos.h"
 #if CC_TARGET_PLATFORM == CC_PLATFORM_WIN32
 	#include <intrin.h>
 #ifdef CC_VERSION

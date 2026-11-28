@@ -29,8 +29,8 @@ namespace lstg
 		~XTrianglesCommand();
 
 		static Triangles mergeTiangles(Triangles* trangles, uint32_t count);
-		static Triangles mergeTiangles(Triangles trangles, cocos2d::Mat4* mats, uint32_t count);
-		static Triangles mergeTiangles(Triangles* trangles, cocos2d::Mat4* mats, uint32_t count);
+		static Triangles mergeTiangles(Triangles trangles, cc::Mat4* mats, uint32_t count);
+		static Triangles mergeTiangles(Triangles* trangles, cc::Mat4* mats, uint32_t count);
 		static void releaseTiangles(Triangles* trangles);
 
 		static bool isBlendFuncSeparate;

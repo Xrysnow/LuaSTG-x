@@ -96,8 +96,8 @@ function M.start(rank, player, stage_, debugStage, debugSC)
     --
 
     local game_util = require('game.util')
-    local glv = cc.Director:getInstance():getOpenGLView()
-    local dsize = glv:getDesignResolutionSize()
+    local renderView = cc.Director:getInstance():getRenderView()
+    local dsize = renderView:getDesignResolutionSize()
     local stage_name = 'menu'
 
     local stage_init = stage.New('init', true, true)
@@ -120,7 +120,7 @@ function M.start(rank, player, stage_, debugStage, debugSC)
             lstg.practice = nil
             game_util.stopAudios()
             -- restore
-            glv:setDesignResolutionSize(
+            renderView:setDesignResolutionSize(
                     dsize.width, dsize.height, cc.ResolutionPolicy.SHOW_ALL)
             M._return()
         end
@@ -214,7 +214,7 @@ function M.start(rank, player, stage_, debugStage, debugSC)
     end
 
     -- lstg.loadSetting
-    glv:setDesignResolutionSize(
+    renderView:setDesignResolutionSize(
             setting.resx, setting.resy, cc.ResolutionPolicy.SHOW_ALL)
     SetSEVolume(setting.sevolume / 100)
     SetBGMVolume(setting.bgmvolume / 100)

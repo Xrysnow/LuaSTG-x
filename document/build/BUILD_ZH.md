@@ -228,7 +228,7 @@ cmake --build build/linux-x86_64-debug --target appimage-LuaSTG-x --parallel
 
 ### 环境准备
 
-通过 Android Studio 打开 `frameworks/runtime-src/proj.android/`，或使用其中的 Gradle Wrapper。APK 应由 Gradle 构建，单独编译 CMake 目标 `cocos2dlua` 不会生成完整 APK。
+通过 Android Studio 打开 `frameworks/runtime-src/proj.android/`，或使用其中的 Gradle Wrapper。Gradle 构建 CMake 应用目标 `cocos`，并将 `libcocos.so` 打入 APK。
 
 | 项目 | 工程要求或默认值 |
 | --- | --- |

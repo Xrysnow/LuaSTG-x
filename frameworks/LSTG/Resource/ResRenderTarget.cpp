@@ -60,7 +60,7 @@ cc::IntrusivePtr<Texture2D> ResRenderTarget::copyTexture(bool flip)
 
 bool ResRenderTarget::checkTarget()
 {
-	const auto size = Director::getInstance()->getOpenGLView()->getDesignResolutionSize();
+	const auto size = Director::getInstance()->getRenderView()->getDesignResolutionSize();
 	const auto w = int(size.width);
 	const auto h = int(size.height);
 	if (w*h == 0)

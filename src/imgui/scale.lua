@@ -52,7 +52,7 @@ local function resolveDisplayScale()
     if platform == 'mac' then return 1 end
 
     local mobile = platform == 'android' or platform == 'ios'
-    local view = cc.Director:getInstance():getOpenGLView()
+    local view = cc.Director:getInstance():getRenderView()
     local factor = view and view.getCurrentDisplayInfo and displayScale(view:getCurrentDisplayInfo(), platform)
     if not factor and cc.Display then
         factor = displayScale(cc.Display:getPrimaryDisplayInfo(), platform)
