@@ -22,9 +22,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ]]
----@type ccui.EditBox
+
+---@class (partial) ccui.EditBox
 local EditBox = ccui.EditBox
 
+---Receive editing events with the emitting EditBox in event.target.
+---@param callback fun(event: {name: "began"|"changed"|"ended"|"return", target: ccui.EditBox})
+---@return self
 function EditBox:onEditHandler(callback)
     self:registerScriptEditBoxHandler(function(name, sender)
         local event = {}
@@ -35,6 +39,8 @@ function EditBox:onEditHandler(callback)
     return self
 end
 
+---Clear the editing callback registered on this box.
+---@return self
 function EditBox:removeEditHandler()
     self:unregisterScriptEditBoxHandler()
     return self
