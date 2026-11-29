@@ -1,8 +1,15 @@
 #pragma once
-#include <functional>
+#include <atomic>
 #include <condition_variable>
-#include <vector>
+#include <functional>
+#include <future>
+#include <memory>
+#include <mutex>
 #include <queue>
+#include <thread>
+#include <type_traits>
+#include <utility>
+#include <vector>
 
 namespace lstg
 {
@@ -11,11 +18,9 @@ namespace lstg
 		using _lock = std::unique_lock<std::mutex>;
 	public:
 		ThreadPool(size_t threads)
-			: _stop(false), _numTaskLeft(0)
+			: ThreadPool()
 		{
-			for (size_t i = 0; i < threads; ++i)
-				add_worker();
-			_numWorker = threads;
+			resize(threads);
 		}
 
 		size_t size() const { return _numWorker; }
@@ -28,38 +33,45 @@ namespace lstg
 		}
 		bool queue_empty() { return queue_size() == 0; }
 
-		size_t active_worker_count() { return task_count() - queue_size(); }
+		size_t active_worker_count() {
+			_lock lk(_queueMutex);
+			return _numTaskLeft - _taskQueue.size();
+		}
 
 		void resize(size_t size)
 		{
-			if (size > _numWorker)
+			_lock resizeLock(_resizeMutex);
+			_lock lk(_queueMutex);
+			if (size < _numWorker)
 			{
-				for (size_t i = 0; i < size - _numWorker; ++i)
-					add_worker();
+				_waitCondition.wait(lk, [this] { return _numTaskLeft == 0; });
+				// Workers with indices at or above the new limit will exit.
+				_numWorker = size;
+				lk.unlock();
+				join_workers(size);
+				return;
 			}
-			else if (size < _numWorker)
+
+			while (_workers.size() < size)
 			{
-				wait();
-				join();
-				_workers.clear();
-				for (size_t i = 0; i < size; ++i)
-					add_worker();
+				const auto index = _workers.size();
+				_workers.emplace_back([this, index] { thread_func(index); });
+				++_numWorker;
 			}
-			_numWorker = size;
 		}
 
 		void add_task(const std::function<void()> &task) {
-			if (_numWorker == 0)
-			{
-				task();
-			}
-			else
 			{
 				_lock lk(_queueMutex);
-				_taskQueue.emplace(task);
-				++_numTaskLeft;
-				_taskCondition.notify_one();
+				if (_numWorker > 0)
+				{
+					_taskQueue.emplace(task);
+					++_numTaskLeft;
+					_taskCondition.notify_one();
+					return;
+				}
 			}
+			task();
 		}
 
 		template<class F, class... Args>
@@ -76,71 +88,63 @@ namespace lstg
 		}
 
 		void wait() {
-			if (_numTaskLeft > 0 && _numWorker > 0) {
-				_lock lk(_waitMutex);
-				_waitCondition.wait(lk, [this] { return this->_numTaskLeft == 0; });
-			}
+			_lock lk(_queueMutex);
+			_waitCondition.wait(lk, [this] { return _numTaskLeft == 0; });
 		}
 
 		~ThreadPool()
 		{
-			join();
+			{
+				_lock lk(_queueMutex);
+				_numWorker = 0;
+			}
+			join_workers(0);
 		}
 
 	private:
-		void thread_func()
+		ThreadPool() = default;
+
+		void thread_func(size_t index)
 		{
 			while (true) {
-				std::function<void()> task = nullptr;
+				std::function<void()> task;
 				{
 					_lock lk(_queueMutex);
-					if (_stop)
-					{
-						break;
-					}
-					if (!_taskQueue.empty())
-					{
-						task = std::move(_taskQueue.front());
-						_taskQueue.pop();
-					}
-					else
-					{
-						_taskCondition.wait(lk);
-						continue;
-					}
+					_taskCondition.wait(lk, [this, index] {
+						return index >= _numWorker || !_taskQueue.empty();
+					});
+					if (index >= _numWorker)
+						return;
+					task = std::move(_taskQueue.front());
+					_taskQueue.pop();
 				}
 
-				if(task)
+				if (task)
 					task();
-				--_numTaskLeft;
-				_waitCondition.notify_one();
+				{
+					_lock lk(_queueMutex);
+					if (--_numTaskLeft == 0)
+						_waitCondition.notify_all();
+				}
 			}
 		}
 
-		void add_worker() {
-			_workers.emplace_back([this] { thread_func(); });
-		}
-
-		void join()
+		void join_workers(size_t first)
 		{
-			{
-				_lock lk(_queueMutex);
-				_stop = true;
-				_taskCondition.notify_all();
-			}
-			for (auto&& worker : _workers)
-				worker.join();
+			_taskCondition.notify_all();
+			for (size_t i = first; i < _workers.size(); ++i)
+				_workers[i].join();
+			_workers.resize(first);
 		}
 
 		std::vector<std::thread> _workers;
 		std::queue<std::function<void()>> _taskQueue;
 
+		std::mutex _resizeMutex;
 		std::mutex _queueMutex;
-		std::mutex _waitMutex;
 		std::condition_variable _taskCondition;
 		std::condition_variable _waitCondition;
-		size_t _numWorker;
-		std::atomic_int _numTaskLeft;
-		bool _stop;
+		std::atomic_size_t _numWorker{ 0 };
+		std::atomic_size_t _numTaskLeft{ 0 };
 	};
 }
