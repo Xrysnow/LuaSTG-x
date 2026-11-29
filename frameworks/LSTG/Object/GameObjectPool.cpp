@@ -1,6 +1,7 @@
 ﻿#include "GameObjectPool.h"
 #include "Util/Utility.h"
 #include "AppFrame.h"
+#include "base/job-system/JobSystem.h"
 
 using namespace std;
 using namespace lstg;
@@ -245,16 +246,19 @@ void GameObjectPool::getTransformMat(size_t id, float factor, float z, cc::Mat4*
 
 void GameObjectPool::boundCheck(float l, float r, float b, float t, bool* out)
 {
-	if (_size < 10000 || LTHP.empty())
+	const auto workers = LTHP.size();
+	if (_size < 10000 || workers == 0)
 	{
 		boundCheck(0, _size, l, r, b, t, out);
 	}
 	else
 	{
-		deployThreadTaskAndWait(size(), LTHP.size() + 1,
-			[=](int start, int end, int)
+		const auto slices = static_cast<uint32_t>(std::min(_size, workers + 1));
+		cc::JobSystem::getInstance()->parallelForRange(0, slices, 1,
+			[=, this](uint32_t first, uint32_t last)
 		{
-				boundCheck(start, end, l, r, b, t, out + start);
+				const auto begin = _size * first / slices;
+				boundCheck(begin, _size * last / slices, l, r, b, t, out + begin);
 		});
 	}
 }

@@ -12,7 +12,9 @@
 #include "XThreadPool.hpp"
 #include "../Math/XMath.h"
 #include "Symbol/GameObjectSymbol.h"
+#include "base/job-system/JobSystem.h"
 #include "scripting/lua-bindings/manual/LuaBasicConversions.h"
+#include <atomic>
 
 #define METATABLE_OBJ "mt"
 
@@ -196,20 +198,48 @@ void GameObjectManager::DoFrame() noexcept
 	currentObj = nullptr;
 
 	//XProfiler::getInstance()->tic("updateTransform");
-	if (LTHP.empty())
+	const auto workers = LTHP.size();
+	if (workers == 0)
 	{
 		pool.update(0, pool.size());
 		for (auto j = 0u; j < pool.size(); j++)
 			pool.at(j)->cm->updateParticle();
 	}
-	else
+	else if (const auto count = static_cast<uint32_t>(pool.size()))
 	{
-		deployThreadTaskAndWait(pool.size(), LTHP.size() + 1, [this](int start, int end, int)
+		std::atomic<bool> hasParticles{false};
+		const auto updateMotion = [this, &hasParticles](uint32_t start, uint32_t end)
 		{
 			pool.update(start, end);
-			for (auto j = start; j < end; j++)
-				pool.at(j)->cm->updateParticle();
-		});
+			for (auto i = start; i < end; ++i)
+			{
+				if (pool.at(i)->cm->getDataParticle())
+				{
+					hasParticles.store(true, std::memory_order_relaxed);
+					break;
+				}
+			}
+		};
+		const auto slices = static_cast<uint32_t>(std::min<size_t>(workers + 1, count));
+		if (count <= 1024)
+			updateMotion(0, count);
+		else
+		{
+			JobSystem::getInstance()->parallelForRange(0, slices, 1,
+				[&](uint32_t first, uint32_t last)
+				{
+					updateMotion(count * first / slices, count * last / slices);
+				});
+		}
+		// Particle updates use the original game pool and slices after motion completes.
+		if (hasParticles.load(std::memory_order_relaxed))
+		{
+			deployThreadTaskAndWait(count, workers + 1, [this](int start, int end, int)
+			{
+				for (auto j = start; j < end; j++)
+					pool.at(j)->cm->updateParticle();
+			});
+		}
 	}
 	//XProfiler::getInstance()->toc("updateTransform");
 
