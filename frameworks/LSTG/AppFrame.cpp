@@ -3,6 +3,7 @@
 #include "../Classes/XProfiler.h"
 #include "../Classes/XLuaModuleRegistry.h"
 #include "platform/SystemInfo.h"
+#include "base/threading/Parallelism.h"
 #include "../Classes/XAudioIO.h"
 #include "cocos/audio/AudioEngine.h"
 #include "input/gamepad/private/PlatformGamepadBackend.h"
@@ -187,17 +188,9 @@ bool AppFrame::applicationDidFinishLaunching()
 
 	InitGameObjectPropertyHash(L);
 	CC_SAFE_DELETE(threadPool);
-	// note: on android, this is usually the number of current activated cores
-	const int nThr = std::thread::hardware_concurrency();
-	threadPool = new ThreadPool(std::max(1, std::min(nThr - 1, 3)));
-	if (nThr > 0)
-	{
-		LINFO("ThreadPool size: %d (core count: %d)", threadPool->size(), nThr);
-	}
-	else
-	{
-		LINFO("ThreadPool size: %d", threadPool->size());
-	}
+	const auto recommended = cc::threading::getRecommendedParallelism();
+	threadPool = new ThreadPool(std::min(recommended, 3u));
+	LINFO("ThreadPool size: %zu (recommended parallelism: %u)", threadPool->size(), recommended);
 
 	auto FU = FileUtils::getInstance();
 
