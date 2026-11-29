@@ -602,26 +602,77 @@ function string.text2html(input)
     return input
 end
 
-function string.split(input, delimiter)
-    input = tostring(input)
-    delimiter = tostring(delimiter)
-    if delimiter == '' then
-        local arr = {}
-        for i = 1, #input do
-            table.insert(arr, string.sub(input, i, i))
+local split_newtable = require("table.new")
+
+-- The lead byte is in 0xC2..0xF4. An invalid sequence consumes just its first byte.
+local function split_utf8_width(input, offset, lead)
+    local second = string.byte(input, offset + 1) or 0
+    if second < 0x80 or second >= 0xC0 then
+        return 1
+    end
+    if lead < 0xE0 then
+        return 2
+    end
+
+    local third = string.byte(input, offset + 2) or 0
+    if third < 0x80 or third >= 0xC0 then
+        return 1
+    end
+    if lead < 0xF0 then
+        if (lead == 0xE0 and second < 0xA0) or (lead == 0xED and second >= 0xA0) then
+            return 1
         end
-        return arr
+        return 3
     end
-    local pos, arr = 0, {}
-    -- for each divider found
-    for st, sp in function()
-        return string.find(input, delimiter, pos, true)
-    end do
-        table.insert(arr, string.sub(input, pos, st - 1))
-        pos = sp + 1
+
+    local fourth = string.byte(input, offset + 3) or 0
+    if fourth < 0x80 or fourth >= 0xC0
+        or (lead == 0xF0 and second < 0x90) or (lead == 0xF4 and second >= 0x90) then
+        return 1
     end
-    table.insert(arr, string.sub(input, pos))
-    return arr
+    return 4
+end
+
+local function split_utf8(input)
+    local size = #input
+    local result = split_newtable(size, 0)
+    local offset, index = 1, 1
+    while offset <= size do
+        local lead = string.byte(input, offset)
+        local width = 1
+        if lead >= 0xC2 and lead <= 0xF4 then
+            width = split_utf8_width(input, offset, lead)
+        end
+        local next_offset = offset + width
+        result[index] = string.sub(input, offset, next_offset - 1)
+        offset = next_offset
+        index = index + 1
+    end
+    return result
+end
+
+-- A literal delimiter preserves empty fields. An empty delimiter splits UTF-8 code points.
+-- The caller must pass two strings.
+function string.split(input, delimiter)
+    if delimiter == "" then
+        return split_utf8(input)
+    end
+
+    local first, last = string.find(input, delimiter, 1, true)
+    if not first then
+        return { input }
+    end
+
+    local result = split_newtable(8, 0)
+    local offset, index = 1, 1
+    repeat
+        result[index] = string.sub(input, offset, first - 1)
+        offset = last + 1
+        index = index + 1
+        first, last = string.find(input, delimiter, offset, true)
+    until not first
+    result[index] = string.sub(input, offset)
+    return result
 end
 
 function string.ltrim(input)
