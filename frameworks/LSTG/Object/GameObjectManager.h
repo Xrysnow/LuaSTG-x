@@ -47,6 +47,8 @@ namespace lstg
 		uint64_t _iUid = 0;
 		std::set<GameObject*, less_obj> objList;
 		std::set<GameObject*, less_render> renderList;
+		std::vector<ComponentManager*> visibleTransforms;
+		std::vector<ComponentManager*> transformsToApply;
 		std::array<std::set<GameObject*, less_obj>, LGOBJ_GROUPCNT> colliList;
 
 		// bound

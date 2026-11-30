@@ -252,32 +252,50 @@ void GameObjectManager::DoRender()
 	const int base = lua_gettop(L);
 	inDoRender = true;
 	//XProfiler::getInstance()->tic("updateTransformMat");
-	if (LTHP.empty())
+	const auto workers = LTHP.size();
+	constexpr size_t serialTransformLimit = 512;
+	if (workers == 0 || renderList.size() <= serialTransformLimit)
 	{
-		for (auto&& p : renderList)
+		for (auto p : renderList)
 		{
-			// TODO: will waste, should make a flag for p
-			if (!p->hide/*&&p->isDefaultRender*/)
+			if (!p->hide)
 				p->cm->updateTransformMat();
 		}
 	}
 	else
 	{
-		static vector<GameObject*> to_render;
-		to_render.clear();
-		to_render.reserve(GetObjectCount());
-		for (auto&& p : renderList)
+		visibleTransforms.clear();
+		transformsToApply.clear();
+		visibleTransforms.reserve(renderList.size());
+		for (auto p : renderList)
 		{
-			// TODO: will waste, should make a flag for p
-			if (!p->hide/*&&p->isDefaultRender*/)
-				to_render.push_back(p);
+			if (p->hide) continue;
+			auto cm = p->cm;
+			visibleTransforms.push_back(cm);
+			if (cm->isTransformDirty() || cm->getBindNode() || cm->getLightSource())
+				transformsToApply.push_back(cm);
 		}
-		const auto dat = to_render.data();
-		deployThreadTaskAndWait(to_render.size(), LTHP.size() + 1, [=](int start, int end, int)
+		const auto count = visibleTransforms.size();
+		const auto factor = getImageScale();
+		if (count > serialTransformLimit)
 		{
-			for (auto j = start; j < end; j++)
-				dat[j]->cm->updateTransformMat();
-		});
+			const auto slices = static_cast<uint32_t>(std::min(workers + 1, count));
+			JobSystem::getInstance()->parallelForRange(0, slices, 1,
+				[&](uint32_t first, uint32_t last)
+				{
+					const auto end = count * last / slices;
+					for (auto i = count * first / slices; i < end; ++i)
+						visibleTransforms[i]->calculateTransformMat(factor);
+				});
+		}
+		else
+		{
+			for (auto cm : visibleTransforms)
+				cm->calculateTransformMat(factor);
+		}
+		// Shared nodes and lights must see writes in render order before Lua runs.
+		for (auto cm : transformsToApply)
+			cm->applyTransformMat();
 	}
 	//XProfiler::getInstance()->toc("updateTransformMat");
 

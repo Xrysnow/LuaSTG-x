@@ -86,7 +86,10 @@ void set##funName(cc::IntrusivePtr<varType> value) { varName = std::move(value);
 		void updateParticle();
 		// [par]
 		void updateTransform();
-		// [par]
+		// Each job writes only this object's command matrix.
+		void calculateTransformMat(float imageScale);
+		// Engine thread, before dispatching renders.
+		void applyTransformMat();
 		void updateTransformMat();
 
 		// [par]

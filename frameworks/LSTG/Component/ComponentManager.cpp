@@ -445,9 +445,13 @@ void ComponentManager::updateTransform()
 
 void ComponentManager::updateTransformMat()
 {
-	setTransformDirty(false);
+	calculateTransformMat(L_IMG_FACTOR);
+	applyTransformMat();
+}
+
+void ComponentManager::calculateTransformMat(float factor)
+{
 	if (!tr) return;
-	const auto factor = L_IMG_FACTOR;
 	// note: rotation in cocos2dx is adverse to lstg
 	// TODO: RAD version for getNodeTransform
 	if(!tr->is3D)
@@ -459,6 +463,12 @@ void ComponentManager::updateTransformMat()
 		getNodeTransform3D(PROP(anchor), PROP(x), PROP(y), tr->z, tr->rotAxis, PROP(rot),
 			PROP(hscale) * factor, PROP(vscale) * factor, tr->zscale*factor, xtcmd.getMV());
 	}
+}
+
+void ComponentManager::applyTransformMat()
+{
+	setTransformDirty(false);
+	if (!tr) return;
 	if (lightSource)
 		lightSource->setNodeToParentTransform(xtcmd.getModelView());
 	if (_node)
