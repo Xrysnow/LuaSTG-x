@@ -407,6 +407,8 @@ void GameObjectManager::CollisionCheck(size_t groupA, size_t groupB)
 {
 	if (!checkGroupID(groupA) || !checkGroupID(groupB))
 		luaL_error(L, "Invalid collision group.");
+	if (colliList[groupA].empty() || colliList[groupB].empty())
+		return;
 
 	GetObjectTable(L);  // groupA groupB ot
 	const auto ot_idx = lua_gettop(L);
@@ -417,6 +419,7 @@ void GameObjectManager::CollisionCheck(size_t groupA, size_t groupB)
 		{
 			for (auto&& pA : colliList[groupA])
 			{
+				if (!pA->colli) continue;
 				for(auto&& pB: colliList[groupB])
 				{
 					if (::CollisionCheck(pA, pB))
@@ -433,26 +436,51 @@ void GameObjectManager::CollisionCheck(size_t groupA, size_t groupB)
 			to_colli_lhs.reserve(nobj);
 			to_colli_rhs.clear();
 			to_colli_rhs.reserve(nobj);
-			// store objects to check
-			for (auto&& pA : colliList[groupA])
 			{
-				if (pA->colli)
+				// Expand the same UID-ordered pairs before submitting the original slices.
+				vector<GameObject*> activeRhs;
+				for (auto pA : colliList[groupA])
 				{
-					for (auto&& pB : colliList[groupB])
+					if (!pA->colli) continue;
+					if (activeRhs.empty())
 					{
-						if (pB->colli)
+						activeRhs.reserve(colliList[groupB].size());
+						for (auto pB : colliList[groupB])
 						{
-							to_colli_lhs.push_back(pA);
-							to_colli_rhs.push_back(pB);
+							if (pB->colli)
+								activeRhs.push_back(pB);
 						}
+						if (activeRhs.empty()) break;
 					}
+					to_colli_lhs.insert(to_colli_lhs.end(), activeRhs.size(), pA);
+					to_colli_rhs.insert(to_colli_rhs.end(), activeRhs.begin(), activeRhs.end());
 				}
 			}
 			// note that order should be kept
 			const auto size = to_colli_lhs.size();
+			const auto nThr = LTHP.size() + 1;
+			constexpr size_t localHitLimit = 64;
+			// The caller finishes the last slice before dispatch. With one worker,
+			// waiting for the first slice also completes the batch. If size < nThr,
+			// the last slice contains every pair.
+			if (size <= localHitLimit && (nThr == 2 || size < nThr))
+			{
+				std::array<std::pair<GameObject*, GameObject*>, localHitLimit> hits;
+				size_t hitCount = 0;
+				for (size_t i = 0; i < size; ++i)
+				{
+					auto a = to_colli_lhs[i];
+					auto b = to_colli_rhs[i];
+					if (::CollisionCheck(a, b))
+						hits[hitCount++] = {a, b};
+				}
+				for (size_t i = 0; i < hitCount; ++i)
+					callBack(L, hits[i].first, hits[i].second, LGOBJ_CC_COLLI, ot_idx);
+				lua_pop(L, 1);
+				return;
+			}
 			auto dat_l = to_colli_lhs.data();
 			auto dat_r = to_colli_rhs.data();
-			const auto nThr = LTHP.size() + 1;
 			using _result_t = std::pair<vector<GameObject*>, vector<GameObject*>>;
 			auto futures = deployThreadTaskFuture(size, nThr, [=](int start, int end, int)
 			{
