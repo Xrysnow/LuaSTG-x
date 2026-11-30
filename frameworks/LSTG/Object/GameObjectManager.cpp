@@ -403,6 +403,78 @@ void GameObjectManager::BoundCheck() noexcept
 	lua_pop(L, 1);
 }
 
+namespace
+{
+	constexpr size_t localHitLimit = 64;
+	using CollisionHits = vector<pair<GameObject*, GameObject*>>;
+
+	array<CollisionHits, 2> singleWorkerCollisionHits(
+		const set<GameObject*, less_obj>& groupA, const set<GameObject*, less_obj>& groupB)
+	{
+		const auto activeMembers = [](const auto& group)
+		{
+			vector<GameObject*> members;
+			const auto first = std::find_if(group.begin(), group.end(), [](auto obj) { return obj->colli; });
+			if (first != group.end())
+			{
+				members.reserve(group.size());
+				for (auto it = first; it != group.end(); ++it)
+					if ((*it)->colli)
+						members.push_back(*it);
+			}
+			return members;
+		};
+		array<CollisionHits, 2> hits;
+		const auto lhs = activeMembers(groupA);
+		if (lhs.empty()) return hits;
+		const auto rhs = activeMembers(groupB);
+		if (rhs.empty()) return hits;
+
+		// Both distinct groups fit in the object pool. Enumerate the original
+		// row-major pair ordinals without storing either side per candidate.
+		const auto size = lhs.size() * rhs.size();
+		const auto checkRange = [&](size_t begin, size_t end)
+		{
+			CollisionHits result;
+			auto row = begin / rhs.size();
+			auto col = begin % rhs.size();
+			while (begin < end)
+			{
+				auto a = lhs[row++];
+				const auto count = std::min(rhs.size() - col, end - begin);
+				for (auto i = col; i < col + count; ++i)
+				{
+					auto b = rhs[i];
+					if (::CollisionCheck(a, b))
+						result.emplace_back(a, b);
+				}
+				begin += count;
+				col = 0;
+			}
+			return result;
+		};
+		if (size <= localHitLimit)
+		{
+			hits[0] = checkRange(0, size);
+			return hits;
+		}
+
+		const auto middle = size / 2;
+		auto worker = LTHP.add_task_future([&] { return checkRange(0, middle); });
+		try
+		{
+			hits[1] = checkRange(middle, size);
+		}
+		catch (...)
+		{
+			worker.wait();  // The worker borrows this call's arrays.
+			throw;
+		}
+		hits[0] = worker.get();
+		return hits;
+	}
+}
+
 void GameObjectManager::CollisionCheck(size_t groupA, size_t groupB)
 {
 	if (!checkGroupID(groupA) || !checkGroupID(groupB))
@@ -426,6 +498,12 @@ void GameObjectManager::CollisionCheck(size_t groupA, size_t groupB)
 						callBack(L, pA, pB, LGOBJ_CC_COLLI, ot_idx);
 				}
 			}
+		}
+		else if (LTHP.size() == 1 && colliList[groupA].size() * colliList[groupB].size() > localHitLimit)
+		{
+			for (const auto& slice : singleWorkerCollisionHits(colliList[groupA], colliList[groupB]))
+				for (const auto& hit : slice)
+					callBack(L, hit.first, hit.second, LGOBJ_CC_COLLI, ot_idx);
 		}
 		else
 		{
@@ -459,7 +537,6 @@ void GameObjectManager::CollisionCheck(size_t groupA, size_t groupB)
 			// note that order should be kept
 			const auto size = to_colli_lhs.size();
 			const auto nThr = LTHP.size() + 1;
-			constexpr size_t localHitLimit = 64;
 			// The caller finishes the last slice before dispatch. With one worker,
 			// waiting for the first slice also completes the batch. If size < nThr,
 			// the last slice contains every pair.
