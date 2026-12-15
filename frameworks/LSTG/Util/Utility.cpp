@@ -1,4 +1,5 @@
 ﻿#include "Utility.h"
+#include "base/ccUtils.h"
 #include "AppFrame.h"
 #include "LogSystem.h"
 #include "renderer/backend/Device.h"
@@ -660,22 +661,20 @@ Image* lstg::getTextureImage(Texture2D* texture, bool flipImage)
 Image* lstg::getTextureImage(Texture2D* texture,
 	size_t x, size_t y, size_t width, size_t height, bool flipImage)
 {
-	if (!texture || width * height == 0)
+	if (!texture || !width || !height)
 		return nullptr;
-	auto format = texture->getPixelFormat();
-	if (format == backend::PixelFormat::NONE)
-		format = texture->getBackendTexture()->getTextureFormat();
-	if(format != backend::PixelFormat::RGBA8888)
+	auto* backendTexture = texture->getBackendTexture();
+	if (!backendTexture || backendTexture->getTextureType() != backend::TextureType::TEXTURE_2D ||
+		backendTexture->getTextureFormat() != backend::PixelFormat::RGBA8888)
 		return nullptr;
-	cc::IntrusivePtr image{new Image()};
-	const auto bytePerPixel = texture->getBitsPerPixelForFormat() / 8;
-	auto callback = [image, texture, bytePerPixel](const unsigned char* data, std::size_t w, std::size_t h) {
-		image->initWithRawData(data, w * h * bytePerPixel,
-			w, h, bytePerPixel * 8, texture->hasPremultipliedAlpha());
-	};
-	//texture->getBackendTexture()->getBytes(x, y, width, height, flipImage, callback);
-	((cc::backend::Texture2DGFX*)texture->getBackendTexture())->getBytes(
-		x, y, width, height, flipImage, callback);
+
+	cc::IntrusivePtr<Image> image;
+	static_cast<backend::Texture2DGFX*>(backendTexture)->getBytes(x, y, width, height, flipImage,
+		[&](const unsigned char* data, std::size_t w, std::size_t h) {
+			if (data)
+				image = cc::utils::makeInstance<Image>(&Image::initWithRawData, data, w * h * 4,
+					w, h, 8, texture->hasPremultipliedAlpha());
+		});
 	return image.detach();
 }
 
