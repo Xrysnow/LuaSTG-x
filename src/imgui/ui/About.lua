@@ -16,10 +16,11 @@ function M.renderContent()
     local app = cc.Application:getInstance()
     local platform = _platform[app:getTargetPlatform() + 1]
     local lang = _languages[app:getCurrentLanguage() + 1] or 'unknown'
-    local cfg = cc.Configuration:getInstance()
-    local cc_version = cfg:getValue('cocos.version', 'N/A')
-    local backend_device = cfg:getValue('renderer', 'N/A')
-    local backend_version = cfg:getValue('version', 'N/A')
+    local build = cc.SystemInfo:getBuild()
+    local graphics = cc.SystemInfo:getGraphics()
+    local cc_version = build.engineVersion or 'N/A'
+    local renderer = graphics.renderer or 'N/A'
+    local device = graphics.deviceName or 'N/A'
     local build_date = lstg.GetBuildDate and lstg.GetBuildDate() or 'N/A'
     local d = M._data
 
@@ -32,8 +33,8 @@ function M.renderContent()
     im.text('')
     im.textWrapped(i18n(d[3]) .. ': ' .. build_date)
     im.textWrapped(i18n(d[4]) .. ': ' .. cc_version)
-    im.textWrapped(i18n(d[5]) .. ': ' .. backend_device)
-    im.textWrapped(i18n(d[6]) .. ': ' .. backend_version)
+    im.textWrapped(i18n(d[5]) .. ': ' .. renderer)
+    im.textWrapped(i18n(d[6]) .. ': ' .. device)
     im.textWrapped(i18n(d[7]) .. ': ' .. jit.version)
     im.textWrapped(i18n(d[8]) .. ': ' .. jit.arch)
     im.textWrapped(i18n(d[9]) .. ': ' .. platform)
@@ -120,12 +121,12 @@ M._data = {
         zh = '引擎版本',
     },
     {
-        en = 'Render device name',
-        zh = '渲染设备名称',
+        en = 'Renderer',
+        zh = '渲染器',
     },
     {
-        en = 'Render device version',
-        zh = '渲染设备版本',
+        en = 'Graphics device',
+        zh = '图形设备',
     },
     {
         en = 'LuaJIT version',

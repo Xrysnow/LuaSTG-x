@@ -89,12 +89,10 @@ if not view then
     if lstg.GetPlatform() == 'linux' then
         view:setIcon('icon.png')
     end
-    if cc.Configuration then
-        local cfg = cc.Configuration:getInstance()
-        local backend_device = cfg:getValue('renderer', 'N/A')
-        local backend_version = cfg:getValue('version', 'N/A')
-        lstg.SystemLog(('Backend device: %s'):format(backend_device))
-        lstg.SystemLog(('Backend version: %s'):format(backend_version))
+    local graphics = cc.SystemInfo:getGraphics()
+    if graphics.ok then
+        lstg.SystemLog(('Backend API: %s, renderer: %s, device: %s'):format(
+            graphics.api, graphics.renderer or 'N/A', graphics.deviceName or 'N/A'))
     end
 end
 

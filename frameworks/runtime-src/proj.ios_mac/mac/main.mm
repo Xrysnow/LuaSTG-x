@@ -17,7 +17,8 @@ int main(int argc, char *argv[])
 	std::vector<std::string> args;
 	for (int i = 0; i < argc; ++i)
 		args.emplace_back(argv[i]);
-	lstg::AppFrame::setCmdLineArgs(args);
+	if (!lstg::AppFrame::setCmdLineArgs(args))
+		return 1;
 	int ret = lstg::AppFrame::getInstance()->run();
 	lstg::AppFrame::destroyInstance();
 	return ret;

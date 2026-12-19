@@ -79,9 +79,25 @@ void AppFrame::destroyInstance()
 		CC_SAFE_DELETE(sharedInstance);
 }
 
-void AppFrame::setCmdLineArgs(const std::vector<std::string>& args)
+bool AppFrame::setCmdLineArgs(const std::vector<std::string>& args)
 {
+	// Resolve the desktop host's explicit profile before Director reads its defaults.
+	constexpr std::string_view prefix = "--persistent-data=";
+	for (size_t i = 1; i < args.size(); ++i)
+	{
+		if (!args[i].starts_with(prefix))
+			continue;
+		AppDirectoryConfig config;
+		config.persistentDataOverride = args[i].substr(prefix.size());
+		if (config.persistentDataOverride.empty() ||
+			FileUtils::configureAppDirectories(config) != DirectoryStatus::Ok)
+		{
+			std::cerr << "Invalid or late --persistent-data directory" << std::endl;
+			return false;
+		}
+	}
 	cmdLineArgs = args;
+	return true;
 }
 
 const char* AppFrame::getBuildDate()

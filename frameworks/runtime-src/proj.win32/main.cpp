@@ -88,7 +88,8 @@ int WINAPI _tWinMain(HINSTANCE hInstance,
             useConsole = true;
 		}
 	}
-	lstg::AppFrame::setCmdLineArgs(args);
+	if (!lstg::AppFrame::setCmdLineArgs(args))
+		return 1;
     int ret = lstg::AppFrame::getInstance()->run();
 	lstg::AppFrame::destroyInstance();
 
