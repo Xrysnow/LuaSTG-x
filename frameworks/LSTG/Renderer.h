@@ -192,7 +192,6 @@ private:
 	private:
 		void frameBufferStart();
 		void frameBufferEnd();
-		void renderFrameBuffer(float scale, const cc::Mat4& projection, bool copy = false);
 
 	public:
 		cc::IntrusivePtr<cc::RenderTexture> copyFrameBuffer(bool transparent = false);

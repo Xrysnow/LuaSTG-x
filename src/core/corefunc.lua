@@ -580,13 +580,19 @@ e:addListener('afterEndScene', function()
     if #_capture > 0 then
         ---@type cc.RenderTexture
         local fb = CopyFrameBuffer()
+        if not fb then
+            _capture = {}
+            return
+        end
         local sp = fb:getSprite()
-        local sz = sp:getTextureRect()
-        local hh = sz.height
+        -- Account for the copy's Y flip when choosing the texture region.
+        -- The renderer handles the orientation inside that region separately.
+        local flipped = sp:isFlippedY()
+        local hh = sp:getTextureRect().height
         for _, v in ipairs(_capture) do
             local obj, x, y, w, h = unpack(v)
             local newsp = cc.Sprite:createWithTexture(
-                    sp:getTexture(), cc.rect(x, hh - y - h, w, h), false)
+                    sp:getTexture(), cc.rect(x, flipped and (hh - y - h) or y, w, h), false)
             local r = lstg.ResSprite:createWithSprite(
                     string.format('::CAP:: %s', tostring(obj)), newsp, 0, 0, 0)
             obj.img = r

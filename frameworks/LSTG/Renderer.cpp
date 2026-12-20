@@ -7,6 +7,7 @@
 #include "renderer/backend/Backend.h"
 #include "gfx-base/GFXDevice.h"
 #include "renderer/backend/gfx/DeviceGFX.h"
+#include <memory>
 
 //#ifdef CC_PLATFORM_PC
 //#define BATCH_COMMAND
@@ -942,6 +943,7 @@ void XRenderer::frameBufferStart()
 	const auto& dsize = renderView->getDesignResolutionSize();
 	const auto dh = int(dsize.height);
 	const auto dw = int(dsize.width);
+	constexpr float beginOrder = std::numeric_limits<float>::lowest();
 
 	if (frameBuffer)
 	{
@@ -954,35 +956,47 @@ void XRenderer::frameBufferStart()
 	}
 	if (!frameBuffer)
 	{
-		frameBuffer = RenderTexture::create(
-			dw,
-			dh,
-			backend::PixelFormat::RGBA8888,
-			backend::PixelFormat::D24S8,
-			false);
-		if (!frameBuffer)
+		// Initialization queues a clear. Give it the same order as the first
+		// draw group so the clear cannot run after that group on creation or resize.
+		cc::IntrusivePtr target{new RenderTexture()};
+		target->setGlobalZOrder(beginOrder);
+		if (!target->initWithWidthAndHeight(dw, dh, backend::PixelFormat::RGBA8888,
+			backend::PixelFormat::D24S8, false))
 		{
 			XERROR("create frame buffer failed");
+			return;
 		}
-		else
-		{
-			frameBuffer->setKeepMatrix(true);
-			LINFO("create frame buffer, size: (%d, %d)", dw, dh);
-		}
+		frameBuffer = std::move(target);
+		frameBuffer->setKeepMatrix(true);
+		LINFO("create frame buffer, size: (%d, %d)", dw, dh);
 		_lastFBSize = dsize;
 	}
-	if (frameBuffer)
+	// Include render commands outside QUEUE_GROUP::GLOBALZ_ZERO.
+	frameBuffer->setGlobalZOrder(beginOrder);
+	frameBuffer->beginWithClear(0, 0, 0, 0);
+	auto mt = currentProjection;
+	pushCallbackCommand([mt]()
 	{
-		// note: in order to include render command not in QUEUE_GROUP::GLOBALZ_ZERO,
-		// we have to manually change zorder of begin and end
-		frameBuffer->setGlobalZOrder(std::numeric_limits<float>::lowest());
-		frameBuffer->beginWithClear(0, 0, 0, 0);
-		auto mt = currentProjection;
-		pushCallbackCommand([mt]()
-		{
-			Director::getInstance()->loadMatrix(MATRIX_STACK_TYPE::MATRIX_STACK_PROJECTION, mt);
-		});
-	}
+		Director::getInstance()->loadMatrix(MATRIX_STACK_TYPE::MATRIX_STACK_PROJECTION, mt);
+	});
+}
+
+static Mat4 frameBufferProjection(const cc::Size& size)
+{
+	Mat4 projection;
+	Mat4::createOrthographicOffCenter(0, size.width, 0, size.height, -1024.f, 1024.f, &projection);
+	return projection;
+}
+
+static void initFrameBufferCommand(XTrianglesCommand* cmd, cc::Sprite* sprite,
+	backend::ProgramState* state, const Mat4& transform, const Mat4& projection)
+{
+	const auto tex = sprite->getTexture();
+	cmd->init(0.f, tex, RenderMode::getDefault(), state);
+	*cmd->getTri() = sprite->getPolygonInfo().triangles;
+	*cmd->getMV() = transform;
+	state->setTexture(state->getUniformLocation(backend::TEXTURE), 0, tex->getBackendTexture());
+	state->setUniform(state->getUniformLocation(backend::MVP_MATRIX), projection.m, sizeof(projection.m));
 }
 
 void XRenderer::frameBufferEnd()
@@ -992,26 +1006,26 @@ void XRenderer::frameBufferEnd()
 	flushTriangles();
 	frameBuffer->setGlobalZOrder(std::numeric_limits<float>::max());
 	frameBuffer->end();
+	const auto sprite = frameBuffer->getSprite();
+	auto viewport = Camera::getDefaultViewport();
+	float scale = 1.f;
+#ifdef CC_PLATFORM_PC
+	// The camera viewport is already fitted to the drawable in pixels.
+	const auto projection = frameBufferProjection(sprite->getContentSize());
+#else
 	const auto view = Director::getInstance()->getRenderView();
 	const auto fsize = view->getFrameSize();
 	if (fsize.width != _lastFrameSize.width || fsize.height != _lastFrameSize.height)
 	{
 		_lastFrameSize = fsize;
-		Mat4::createOrthographicOffCenter(0, fsize.width, 0, fsize.height, -1024.f, 1024.f, &_FBProjection);
+		_FBProjection = frameBufferProjection(fsize);
 	}
-	auto viewport = Camera::getDefaultViewport();
-	auto projection = _FBProjection;
-	float scale = 1.f;
-#ifdef CC_PLATFORM_PC
-	// The camera viewport is already fitted to the drawable in pixels.
-	const auto size = frameBuffer->getSprite()->getContentSize();
-	Mat4::createOrthographicOffCenter(0, size.width, 0, size.height, -1024.f, 1024.f, &projection);
-#else
+	const auto projection = _FBProjection;
 	viewport.x /= view->getScaleX();
 	viewport.y /= view->getScaleY();
 	viewport.w = fsize.width;
 	viewport.h = fsize.height;
-	const auto textureSize = frameBuffer->getSprite()->getTexture()->getContentSizeInPixels();
+	const auto textureSize = sprite->getTexture()->getContentSizeInPixels();
 	scale = min(fsize.width / textureSize.width, fsize.height / textureSize.height);
 #endif
 	pushCallbackCommand([this, viewport, projection]()
@@ -1020,50 +1034,20 @@ void XRenderer::frameBufferEnd()
 		Director::getInstance()->loadMatrix(MATRIX_STACK_TYPE::MATRIX_STACK_PROJECTION, projection);
 	});
 
-	if (!bOffscreen)
-		renderFrameBuffer(scale, projection);
-}
-
-void XRenderer::renderFrameBuffer(float scale, const Mat4& projection, bool copy)
-{
-	if (!frameBuffer)
+	if (bOffscreen)
 		return;
-	auto p = frameBuffer->getSprite();
-	p->setScale(scale);
-	p->setAnchorPoint(Vec2::ZERO);
-	p->setPosition(Vec2::ZERO);
-	// frameBuffer may be rendered more than once
+	sprite->setScale(scale);
+	sprite->setAnchorPoint(Vec2::ZERO);
+	sprite->setPosition(Vec2::ZERO);
 	auto cmd = LMP.getXTrianglesCommand();
-	const auto tex = p->getTexture();
-	if (!copy)
-	{
-		cmd->init(0.f, tex,
-			RenderMode::getDefault(), RenderMode::getDefault()->tempraryProgramState());
-		*cmd->getTri() = p->getPolygonInfo().triangles;
-		*cmd->getMV() = p->getNodeToParentTransform();
-	}
-	else
-	{
-		// need flip here
-		auto tr = Mat4::IDENTITY;
-		tr.m[5] = -1.f;
-		tr.m[13] = _lastFBSize.height;
-		cmd->init(0.f, tex,
-			RenderMode::getDefault(), RenderMode::getDefault()->tempraryProgramState());
-		*cmd->getTri() = p->getPolygonInfo().triangles;
-		*cmd->getMV() = tr;
-	}
-	const auto state = cmd->getPipelineDescriptor().programState;
-	state->setTexture(state->getUniformLocation(backend::TEXTURE),
-		0, tex->getBackendTexture());
-	state->setUniform(state->getUniformLocation(backend::MVP_MATRIX),
-		projection.m, sizeof(projection.m));
+	initFrameBufferCommand(cmd, sprite, RenderMode::getDefault()->tempraryProgramState(),
+		sprite->getNodeToParentTransform(), projection);
 	addCommand(cmd);
 }
 
 cc::IntrusivePtr<cc::RenderTexture> XRenderer::copyFrameBuffer(bool transparent)
 {
-	if (!frameBuffer)
+	if (!frameBuffer || !pRenderer || pRenderer->isRendering())
 		return nullptr;
 	auto tmpRT = RenderTexture::create(
 		(int)_lastFBSize.width,
@@ -1071,12 +1055,31 @@ cc::IntrusivePtr<cc::RenderTexture> XRenderer::copyFrameBuffer(bool transparent)
 		backend::PixelFormat::RGBA8888,
 		backend::PixelFormat::D24S8,
 		false);
-	tmpRT->beginWithClear(0, 0, 0, transparent ? 0 : 1);
-	renderFrameBuffer(1.f, _FBProjection, true);
-	tmpRT->end();
-	pushCallbackCommand([tmpRT]() mutable
+	if (!tmpRT)
+		return nullptr;
+
+	// afterEndScene can request a copy outside the scene command pool's lifetime.
+	struct FrameCopy
 	{
-		tmpRT.reset();
-	});
+		cc::IntrusivePtr<RenderTexture> source, target;
+		cc::IntrusivePtr<backend::ProgramState> state;
+		XTrianglesCommand command;
+	};
+	auto copy = std::make_shared<FrameCopy>();
+	copy->source = frameBuffer;
+	copy->target = tmpRT;
+	copy->state = RenderMode::getDefault()->newProgramState();
+	const auto sprite = frameBuffer->getSprite();
+	const auto size = sprite->getContentSize();
+	// Keep the texture sampling convention, independent of the presentation viewport.
+	auto flip = Mat4::IDENTITY;
+	flip.m[5] = -1.f;
+	flip.m[13] = size.height;
+	initFrameBufferCommand(&copy->command, sprite, copy->state.get(), flip, frameBufferProjection(size));
+
+	flushTriangles();
+	tmpRT->beginWithClear(0, 0, 0, transparent ? 0 : 1);
+	pRenderer->addOwnedCommand(&copy->command, copy);
+	tmpRT->end();
 	return tmpRT;
 }
