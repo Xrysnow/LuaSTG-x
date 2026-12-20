@@ -235,6 +235,7 @@ function display.newScene(name, params)
     if not params.physics then
         scene = cc.Scene:create()
     else
+        assert(cc.physics2d and cc.Scene.createWithPhysics, "2D physics is disabled")
         scene = cc.Scene:createWithPhysics()
     end
     scene.name_ = string.format("%s:%d", name or "<unknown-scene>", sceneIndex)

@@ -72,9 +72,6 @@ if nil ~= sp then
     require "cocos.spine.SpineConstants"
 end
 
--- physics3d
-require "cocos.physics3d.physics3d-constants"
-
 if CC_USE_FRAMEWORK then
     require "cocos.framework.init"
 end

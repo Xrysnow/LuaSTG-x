@@ -283,8 +283,10 @@ cc.EVENT_MOUSE = 4
 cc.EVENT_ACCELERATION = 5
 cc.EVENT_CUSTOM = 6
 
-cc.PHYSICSSHAPE_MATERIAL_DEFAULT = { density = 0.0, restitution = 0.5, friction = 0.5 }
-cc.PHYSICSBODY_MATERIAL_DEFAULT = { density = 0.1, restitution = 0.5, friction = 0.5 }
+if cc.physics2d then
+    cc.physics2d.PHYSICSSHAPE_MATERIAL_DEFAULT = { density = 0.0, restitution = 0.5, friction = 0.5 }
+    cc.physics2d.PHYSICSBODY_MATERIAL_DEFAULT = { density = 0.1, restitution = 0.5, friction = 0.5 }
+end
 cc.GLYPHCOLLECTION_DYNAMIC = 0
 cc.GLYPHCOLLECTION_NEHE = 1
 cc.GLYPHCOLLECTION_ASCII = 2

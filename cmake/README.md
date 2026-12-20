@@ -117,3 +117,11 @@ code signing with the application's signing settings. Other generators copy
 the selected framework into the app's `Frameworks` directory after linking;
 signing the completed app remains a separate deployment step.
 Apple prebuilt libraries are maintained only in `apple/`.
+
+## Physics dependencies
+
+2D and 3D physics are enabled by default. Use `CC_USE_PHYSICS_2D=OFF` to
+disable 2D. The app builds 3D physics exclusively from the bundled
+`frameworks/cocos-x/external/PhysX-Cross` submodule for its target architecture
+and configuration. Use `CC_ENABLE_PHYSX=OFF` to skip that build and 3D physics.
+See the [cocos-x build guide](../frameworks/cocos-x/cmake/README.md).

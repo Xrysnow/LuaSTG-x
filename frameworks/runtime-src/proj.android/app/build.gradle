@@ -26,6 +26,12 @@ android {
                 if (videoTexture != null) {
                     arguments "-DCC_ENABLE_VIDEO_TEXTURE=${videoTexture}"
                 }
+                ["CC_USE_PHYSICS_2D", "CC_ENABLE_PHYSX"].each { name ->
+                    def value = project.findProperty(name)
+                    if (value != null) {
+                        arguments "-D${name}=${value}"
+                    }
+                }
                 // Build-host tools and output paths use the same interface as
                 // CMake. OpenSSL always builds the bundled source and profile.
                 ["WORK_ROOT", "PERL", "MAKE", "JOBS", "RUNTIME_OPENSSLDIR",

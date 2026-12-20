@@ -411,10 +411,11 @@ function cc.AnimationFrameData(_texCoords, _delay, _size)
     return { texCoords = _texCoords, delay = _delay, size = _size }
 end
 
---PhysicsMaterial
----@return cc.PhysicsMaterial
-function cc.PhysicsMaterial(_density, _restitution, _friction)
-    return { density = _density, restitution = _restitution, friction = _friction }
+if cc.physics2d then
+    ---@return cc.physics2d.PhysicsMaterial
+    function cc.physics2d.PhysicsMaterial(density, restitution, friction)
+        return { density = density, restitution = restitution, friction = friction }
+    end
 end
 
 ---@return vec3_table
