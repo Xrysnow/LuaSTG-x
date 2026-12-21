@@ -321,7 +321,9 @@ xcodebuild -version
 xcodebuild -showsdks
 ```
 
-The example uses arm64 and a macOS 12.0 deployment target. Select the architecture for the target machine. The deployment version must satisfy both the SDK and all dependencies' minimum system requirements; it is distinct from the build host's macOS version. LuaJIT and OpenSSL require an explicit single architecture, SDK, and deployment target. You cannot directly use `arm64;x86_64` to produce a universal application.
+With Live2D enabled, the arm64 and x86_64 libraries in Cubism Core 5-r.5 require macOS 15.7 or later. For an earlier deployment target, set `-DLSTGX_NO_LIVE2D=ON` and check the minimum versions of the remaining dependencies.
+
+The example uses arm64 and a macOS 15.7 deployment target. Select the architecture for the target machine. The deployment version must satisfy both the SDK and all dependencies' minimum system requirements; it is distinct from the build host's macOS version. LuaJIT and OpenSSL require an explicit single architecture, SDK, and deployment target. You cannot directly use `arm64;x86_64` to produce a universal application.
 
 ### Configure and build
 
@@ -331,7 +333,7 @@ cmake -S . -B build/macos-arm64-debug -G Xcode \
   -DCMAKE_TRY_COMPILE_CONFIGURATION=Debug \
   -DCMAKE_OSX_SYSROOT=macosx \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=15.7
 
 cmake --build build/macos-arm64-debug --config Debug --target LuaSTG-x --parallel
 ```
@@ -356,7 +358,7 @@ The Xcode generator configures automatic FFmpeg embedding and Code Sign On Copy,
 
 ### Prerequisites
 
-Use a Mac with full Xcode and the appropriate iOS/iOS Simulator SDKs. Other tool requirements match the macOS section. The project uses CMake's built-in iOS platform support and defaults to an iOS deployment target of **17.0**. Use separate directories for devices and simulators, with one architecture per directory.
+Use a Mac with full Xcode and the appropriate iOS/iOS Simulator SDKs. Other tool requirements match the macOS section. The project uses CMake's built-in iOS platform support. With Live2D enabled, the device and simulator libraries in Cubism Core 5-r.5 require iOS **26.2** or later. To target iOS 17.0, also pass `-DLSTGX_NO_LIVE2D=ON`. Use separate directories for devices and simulators, with one architecture per directory.
 
 | Target | `CMAKE_SYSTEM_NAME` | `CMAKE_OSX_SYSROOT` | `CMAKE_OSX_ARCHITECTURES` |
 | --- | --- | --- | --- |
@@ -381,7 +383,7 @@ cmake -S . -B build/ios-simulator-arm64-debug -G Xcode \
   -DCMAKE_TRY_COMPILE_CONFIGURATION=Debug \
   -DCMAKE_OSX_SYSROOT=iphonesimulator \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=26.2
 
 cmake --build build/ios-simulator-arm64-debug --config Debug --target LuaSTG-x --parallel
 ```
@@ -399,7 +401,7 @@ cmake -S . -B build/ios-device-arm64-debug -G Xcode \
   -DCMAKE_TRY_COMPILE_CONFIGURATION=Debug \
   -DCMAKE_OSX_SYSROOT=iphoneos \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=26.2
 
 cmake --build build/ios-device-arm64-debug --config Debug --target LuaSTG-x --parallel
 ```

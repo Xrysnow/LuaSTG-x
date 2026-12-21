@@ -320,7 +320,9 @@ xcodebuild -version
 xcodebuild -showsdks
 ```
 
-下文以 arm64 和 macOS 12.0 部署目标演示。架构按目标机器选择，部署版本需同时满足所用 SDK 和各依赖的最低系统要求；它与构建宿主的 macOS 版本不同。LuaJIT、OpenSSL 均要求显式指定单个架构、SDK 和部署目标，不能直接使用 `arm64;x86_64` 生成通用应用。
+启用 Live2D 时，Cubism Core 5-r.5 的 arm64 和 x86_64 库均要求 macOS 15.7 或更高版本。若需更低的部署目标，请设置 `-DLSTGX_NO_LIVE2D=ON` 并核对其他依赖的最低要求。
+
+下文以 arm64 和 macOS 15.7 部署目标演示。架构按目标机器选择，部署版本需同时满足所用 SDK 和各依赖的最低系统要求；它与构建宿主的 macOS 版本不同。LuaJIT、OpenSSL 均要求显式指定单个架构、SDK 和部署目标，不能直接使用 `arm64;x86_64` 生成通用应用。
 
 ### 配置与编译
 
@@ -330,7 +332,7 @@ cmake -S . -B build/macos-arm64-debug -G Xcode \
   -DCMAKE_TRY_COMPILE_CONFIGURATION=Debug \
   -DCMAKE_OSX_SYSROOT=macosx \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=15.7
 
 cmake --build build/macos-arm64-debug --config Debug --target LuaSTG-x --parallel
 ```
@@ -355,7 +357,7 @@ Xcode 生成器已配置 FFmpeg 的自动嵌入及 Code Sign On Copy，无需手
 
 ### 环境准备
 
-需要 Mac、完整 Xcode 及对应的 iOS / iOS Simulator SDK，工具要求与 macOS 小节相同。使用 CMake 内建的 iOS 平台支持，工程默认 iOS 部署目标为 **17.0**。设备和模拟器使用各自独立的目录，每个目录只配置一个架构。
+需要 Mac、完整 Xcode 及对应的 iOS / iOS Simulator SDK，工具要求与 macOS 小节相同。使用 CMake 内建的 iOS 平台支持，启用 Live2D 时，Cubism Core 5-r.5 的真机和模拟器库均要求 iOS **26.2** 或更高版本。若需沿用 iOS 17.0 部署目标，请同时指定 `-DLSTGX_NO_LIVE2D=ON`。设备和模拟器使用各自独立的目录，每个目录只配置一个架构。
 
 | 目标 | `CMAKE_SYSTEM_NAME` | `CMAKE_OSX_SYSROOT` | `CMAKE_OSX_ARCHITECTURES` |
 | --- | --- | --- | --- |
@@ -380,7 +382,7 @@ cmake -S . -B build/ios-simulator-arm64-debug -G Xcode \
   -DCMAKE_TRY_COMPILE_CONFIGURATION=Debug \
   -DCMAKE_OSX_SYSROOT=iphonesimulator \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=26.2
 
 cmake --build build/ios-simulator-arm64-debug --config Debug --target LuaSTG-x --parallel
 ```
@@ -398,7 +400,7 @@ cmake -S . -B build/ios-device-arm64-debug -G Xcode \
   -DCMAKE_TRY_COMPILE_CONFIGURATION=Debug \
   -DCMAKE_OSX_SYSROOT=iphoneos \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=26.2
 
 cmake --build build/ios-device-arm64-debug --config Debug --target LuaSTG-x --parallel
 ```
