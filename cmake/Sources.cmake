@@ -238,11 +238,14 @@ if(ANDROID)
 elseif(LINUX)
     list(APPEND GAME_SOURCE ${RUNTIME_SRC_ROOT}/proj.linux/main.cpp)
 elseif(IOS)
-	set(APP_UI_RES
-		${RUNTIME_SRC_ROOT}/proj.ios_mac/ios/LaunchScreen.storyboard
-		${RUNTIME_SRC_ROOT}/proj.ios_mac/ios/LaunchScreenBackground.png
-		${RUNTIME_SRC_ROOT}/proj.ios_mac/ios/Images.xcassets
-	)
+	set(LSTGX_IOS_UI_DIR "${RUNTIME_SRC_ROOT}/proj.ios_mac/ios")
+	set(APP_UI_RES "${LSTGX_IOS_UI_DIR}/LaunchScreenBackground.png")
+	if(XCODE)
+		list(APPEND APP_UI_RES
+			"${LSTGX_IOS_UI_DIR}/LaunchScreen.storyboard"
+			"${LSTGX_IOS_UI_DIR}/Images.xcassets"
+		)
+	endif()
 	list(APPEND GAME_HEADER
         ${RUNTIME_SRC_ROOT}/proj.ios_mac/ios/AppController.h
         ${RUNTIME_SRC_ROOT}/proj.ios_mac/ios/RootViewController.h

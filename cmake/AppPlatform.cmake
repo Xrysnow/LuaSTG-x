@@ -37,7 +37,42 @@ if(APPLE)
         if(NOT DEFINED CMAKE_XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY)
             set_target_properties(${APP_NAME} PROPERTIES XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
         endif()
-        set_xcode_property(${APP_NAME} ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon")
+        if(XCODE)
+            set_xcode_property(${APP_NAME} ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon")
+        else()
+            # Makefiles and Ninja copy RESOURCE entries verbatim. Compile the
+            # launch screen and icons before the caller signs the bundle.
+            if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+                set(_ios_sdk iphonesimulator)
+            else()
+                set(_ios_sdk iphoneos)
+            endif()
+            set(_storyboard "${LSTGX_IOS_UI_DIR}/LaunchScreen.storyboard")
+            set(_catalog "${LSTGX_IOS_UI_DIR}/Images.xcassets")
+            file(GLOB_RECURSE _icons CONFIGURE_DEPENDS "${_catalog}/*")
+            set_property(TARGET ${APP_NAME} APPEND PROPERTY LINK_DEPENDS
+                "${_storyboard}" "${LSTGX_IOS_INFO_PLIST}" ${_icons})
+            # Always merge into a fresh plist. A previous link may have left
+            # CFBundleIcons in the bundle, and PlistBuddy skips duplicate keys.
+            block()
+                set(MACOSX_BUNDLE_EXECUTABLE_NAME "${APP_NAME}")
+                configure_file("${LSTGX_IOS_INFO_PLIST}" "iOS-Info.plist")
+            endblock()
+            set(_app_icons "AppIcon-$<CONFIG>.plist")
+            set(_bundle "$<TARGET_BUNDLE_DIR:${APP_NAME}>")
+            set(_ui_args --target-device iphone --target-device ipad
+                --minimum-deployment-target "${CMAKE_OSX_DEPLOYMENT_TARGET}")
+            add_custom_command(TARGET ${APP_NAME} POST_BUILD
+                COMMAND xcrun --sdk ${_ios_sdk} ibtool ${_ui_args}
+                    --compile "${_bundle}/LaunchScreen.storyboardc" "${_storyboard}"
+                COMMAND xcrun --sdk ${_ios_sdk} actool ${_ui_args} --platform ${_ios_sdk}
+                    --app-icon AppIcon --output-partial-info-plist "${_app_icons}"
+                    --compile "${_bundle}" "${_catalog}"
+                COMMAND /usr/libexec/PlistBuddy -c "Merge iOS-Info.plist" "${_app_icons}"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_app_icons}" "${_bundle}/Info.plist"
+                VERBATIM
+            )
+        endif()
     endif()
     if(MACOSX OR IOS)
         get_target_property(LSTGX_OPENAL_FRAMEWORK OpenAL FRAMEWORK)
