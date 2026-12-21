@@ -28,6 +28,7 @@ package org.cocos.game;
 
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Process;
 import org.cocos.lib.CocosActivity;
 
 public class AppActivity extends CocosActivity {
@@ -88,9 +89,31 @@ public class AppActivity extends CocosActivity {
             super.onRequestPermissionsResult(requestCode, permissions, grants);
     }
 
+    private boolean ownsGame() {
+        return sContext == this && getRenderSurfaceView() != null && !isChangingConfigurations();
+    }
+
+    @Override
+    public void finishAndRemoveTask() {
+        if (!ownsGame() || isFinishing()) {
+            super.finishAndRemoveTask();
+            return;
+        }
+
+        // Native exit is final. Drain the engine before handing the task back
+        // to Android, which can launch a successor before onDestroy runs.
+        StorageBridge.unbind(this, true);
+        getRenderSurfaceView().closeRenderHost(true);
+        super.finishAndRemoveTask();
+        Process.killProcess(Process.myPid());
+    }
+
     @Override
     protected void onDestroy() {
+        // A normal Activity.finish() also shuts down the process-wide game.
+        final boolean exitGame = isFinishing() && ownsGame();
         StorageBridge.unbind(this, isFinishing());
         super.onDestroy();
+        if (exitGame) Process.killProcess(Process.myPid());
     }
 }
