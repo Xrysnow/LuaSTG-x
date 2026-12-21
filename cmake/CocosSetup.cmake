@@ -12,6 +12,10 @@ endif()
 set(CMAKE_MODULE_PATH ${COCOS_ROOT_PATH}/cmake/Modules/)
 
 include(CocosBuildSet)
+if(WINDOWS AND CC_BUILD_SHARED_LIBS)
+    # ImGui and the core must use the same GLFW window and callback state.
+    set(GLFW_LIBRARY_TYPE SHARED)
+endif()
 set(BUILD_LUA_LIBS ON CACHE BOOL "Build Lua libraries (required by LuaSTG-x)" FORCE)
 set(BUILD_LUA_LIBS ON)
 message(STATUS "LuaSTG-x: BUILD_LUA_LIBS=ON (required by the application)")

@@ -91,6 +91,10 @@ list(APPEND EXTERNAL_LIBS ${COCOS_EXTENSION_LIBS})
 
 if(WINDOWS)
 	list(APPEND EXTERNAL_LIBS imm32.lib)
+	if(CC_BUILD_SHARED_LIBS)
+		# The app calls these APIs directly. The core DLL keeps its dependencies private.
+		list(APPEND EXTERNAL_LIBS Version xxhash md5)
+	endif()
 endif()
 
 target_link_libraries(${APP_NAME} ${EXTERNAL_LIBS})
