@@ -2,10 +2,8 @@
 local M = class('KeySetter')
 
 local director = cc.Director:getInstance()
-local _event_key = cc.EventKeyboard
 local function sendKeyEvent(keyCode, isPressed)
-    local e = _event_key:new(keyCode, isPressed)
-    director:getRunningScene():getEventDispatcher():dispatchEvent(e);
+    director:getEventDispatcher():dispatchKeyboardEvent(keyCode, isPressed)
 end
 
 function M:ctor(keys)

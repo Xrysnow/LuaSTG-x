@@ -36,6 +36,8 @@ function TextField:onEvent(callback)
             event.name = "INSERT_TEXT"
         elseif eventType == 3 then
             event.name = "DELETE_BACKWARD"
+        elseif eventType == 4 then
+            event.name = "DELETE_FORWARD"
         end
         event.target = sender
         callback(event)

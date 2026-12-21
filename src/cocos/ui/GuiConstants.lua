@@ -57,6 +57,7 @@ ccui.TextFieldEventType =
     editing_ended = 1,
     insert_text = 2,
     delete_backward = 3,
+    delete_forward = 4,
 }
 ccui.TextFiledEventType = ccui.TextFieldEventType
 

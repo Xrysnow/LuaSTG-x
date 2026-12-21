@@ -50,9 +50,7 @@ end
 
 local director = cc.Director:getInstance()
 local function sendKeyEvent(keyCode, isPressed)
-    -- Restricted Ref construction: research/lua-binding-convergence_2026-11-01/core/callers.md
-    local e = cc.EventKeyboard:new(keyCode, isPressed)
-    director:getRunningScene():getEventDispatcher():dispatchEvent(e);
+    director:getEventDispatcher():dispatchKeyboardEvent(keyCode, isPressed)
 end
 
 local _color_inactive = cc.c3b(255, 255, 255)
@@ -105,22 +103,24 @@ function TouchKey:onEnter()
     end, cc.Handler.EVENT_TOUCH_BEGAN)
 
     listener:registerScriptHandler(function(touch, event)
+        if touch:getId() ~= self._touchId then return end
         self._touchId = nil
         if not self._isLock then
             setInactive()
         end
         return true
     end, cc.Handler.EVENT_TOUCH_ENDED)
-    listener:registerScriptHandler(function()
+    local function resetTouch()
         self._touchId = nil
         setInactive()
-    end, cc.Handler.EVENT_TOUCH_CANCELLED)
+    end
+    listener:registerScriptHandler(resetTouch, cc.Handler.EVENT_TOUCH_CANCELLED)
 
     local eventDispatcher = self:getEventDispatcher()
     eventDispatcher:addEventListenerWithSceneGraphPriority(listener, self)
     self._listeners = { listener }
     for _, name in ipairs({ 'event_come_to_background', cc.Director.EVENT_PROJECTION_CHANGED }) do
-        local reset = cc.EventListenerCustom:create(name, setInactive)
+        local reset = cc.EventListenerCustom:create(name, resetTouch)
         eventDispatcher:addEventListenerWithSceneGraphPriority(reset, self)
         table.insert(self._listeners, reset)
     end

@@ -8,9 +8,7 @@ M.LastMove = { x = 0, y = 0 }
 
 local director = cc.Director:getInstance()
 local function sendKeyEvent(keyCode, isPressed)
-    -- Restricted Ref construction: research/lua-binding-convergence_2026-11-01/core/callers.md
-    local e = cc.EventKeyboard:new(keyCode, isPressed)
-    director:getRunningScene():getEventDispatcher():dispatchEvent(e)
+    director:getEventDispatcher():dispatchKeyboardEvent(keyCode, isPressed)
 end
 
 local function sendKey(keyCode)
@@ -72,7 +70,11 @@ function M.finish()
     if listener then
         director:getRunningScene():getEventDispatcher():removeEventListener(listener)
         listener = nil
+        if keysent then
+            sendKeyEvent(keytosend, false)
+        end
         keytosend = nil
+        keysent = false
     end
 end
 
