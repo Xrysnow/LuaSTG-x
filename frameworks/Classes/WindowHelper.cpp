@@ -3,6 +3,8 @@
 #include "../LSTG/LogSystem.h"
 #include "../LSTG/Renderer.h"
 #include "renderer/backend/gfx/DeviceGFX.h"
+#include <cmath>
+#include <limits>
 
 #if CC_TARGET_PLATFORM == CC_PLATFORM_WIN32
 #include "../runtime-src/proj.win32/WindowHelperWin32.h"
@@ -446,6 +448,7 @@ MonitorHelper::VideoMode MonitorHelperDesktop::getCurrentVideoMode()
 
 void MonitorHelperDesktop::setGamma(float gamma)
 {
+	if (!std::isfinite(gamma) || gamma <= 0.f) return;
 	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return;
 	glfwSetGamma(handle, gamma);
@@ -456,12 +459,12 @@ MonitorHelper::GammaRamp MonitorHelperDesktop::getGammaRamp()
 	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return {};
 	const auto ramp = glfwGetGammaRamp(handle);
-	if (!ramp)
+	if (!ramp || !ramp->size || !ramp->red || !ramp->green || !ramp->blue)
 		return {};
 	GammaRamp v;
-	v[0].insert(v[0].end(), ramp->red, ramp->red + ramp->size);
-	v[1].insert(v[1].end(), ramp->green, ramp->red + ramp->size);
-	v[2].insert(v[2].end(), ramp->blue, ramp->red + ramp->size);
+	v[0].assign(ramp->red, ramp->red + ramp->size);
+	v[1].assign(ramp->green, ramp->green + ramp->size);
+	v[2].assign(ramp->blue, ramp->blue + ramp->size);
 	return v;
 }
 
@@ -470,6 +473,7 @@ void MonitorHelperDesktop::setGammaRamp(const GammaRamp& ramp)
 	auto handle = RenderViewImpl::resolveDisplayMonitor(id);
 	if (!handle) return;
 	const auto size = std::min({ ramp[0].size(),ramp[1].size(),ramp[2].size() });
+	if (!size || size > std::numeric_limits<unsigned int>::max()) return;
 	const GLFWgammaramp v = {
 		const_cast<unsigned short*>(ramp[0].data()),
 		const_cast<unsigned short*>(ramp[1].data()),
