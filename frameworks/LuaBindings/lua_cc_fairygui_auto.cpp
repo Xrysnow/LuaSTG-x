@@ -1055,7 +1055,7 @@ int luaReg_fgui_fguiUIEventDispatcher(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::UIEventDispatcher, "UIEventDispatcher", "fgui.UIEventDispatcher",
-		cc::Ref, "fgui.cocos2d.Ref",
+		cc::Ref, "cc.Ref",
 		nullptr, nullptr);
 	LUA_METHOD("addEventListener", lua_fairygui_UIEventDispatcher_addEventListener);
 	LUA_METHOD("hasEventListener", lua_fairygui_UIEventDispatcher_hasEventListener);
@@ -2475,7 +2475,7 @@ int luaReg_fgui_fguiPackageItem(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::PackageItem, "PackageItem", "fgui.PackageItem",
-		cc::Ref, "fgui.cocos2d.Ref",
+		cc::Ref, "cc.Ref",
 		nullptr, nullptr);
 	LUA_FIELD("animation", lua_fairygui_PackageItem_animation_getter, lua_fairygui_PackageItem_animation_setter);
 	LUA_FIELD("delayPerUnit", lua_fairygui_PackageItem_delayPerUnit_getter, lua_fairygui_PackageItem_delayPerUnit_setter);
@@ -2637,7 +2637,7 @@ int luaReg_fgui_fguiUIPackage(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::UIPackage, "UIPackage", "fgui.UIPackage",
-		cc::Ref, "fgui.cocos2d.Ref",
+		cc::Ref, "cc.Ref",
 		nullptr, nullptr);
 	LUA_SFIELD("URL_PREFIX", lua_fairygui_UIPackage_URL_PREFIX_getter, nullptr);
 	LUA_SFIELD("_constructing", lua_fairygui_UIPackage__constructing_getter, lua_fairygui_UIPackage__constructing_setter);
@@ -3259,7 +3259,7 @@ int luaReg_fgui_fguiFUILabel(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::FUILabel, "FUILabel", "fgui.FUILabel",
-		cc::Label, "fgui.cocos2d.Label",
+		cc::Label, "cc.Label",
 		nullptr, nullptr);
 	LUA_METHOD("applyTextFormat", lua_fairygui_FUILabel_applyTextFormat);
 	LUA_METHOD("getText", lua_fairygui_FUILabel_getText);
@@ -3524,7 +3524,7 @@ int luaReg_fgui_fguiFUIRichText(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::FUIRichText, "FUIRichText", "fgui.FUIRichText",
-		cc::Node, "fgui.cocos2d.Node",
+		cc::Node, "cc.Node",
 		nullptr, nullptr);
 	LUA_METHOD("applyTextFormat", lua_fairygui_FUIRichText_applyTextFormat);
 	LUA_METHOD("getAnchorFontColor", lua_fairygui_FUIRichText_getAnchorFontColor);
@@ -3647,7 +3647,7 @@ int luaReg_fgui_fguiFUIInput(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::FUIInput, "FUIInput", "fgui.FUIInput",
-		cc::ui::EditBox, "fgui.cocos2d.ui.EditBox",
+		cc::ui::EditBox, "ccui.EditBox",
 		nullptr, nullptr);
 	LUA_METHOD("applyTextFormat", lua_fairygui_FUIInput_applyTextFormat);
 	LUA_METHOD("getText", lua_fairygui_FUIInput_getText);
@@ -4483,7 +4483,7 @@ int luaReg_fgui_fguiScrollPane(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::ScrollPane, "ScrollPane", "fgui.ScrollPane",
-		cc::Ref, "fgui.cocos2d.Ref",
+		cc::Ref, "cc.Ref",
 		nullptr, nullptr);
 	LUA_METHOD("cancelDragging", lua_fairygui_ScrollPane_cancelDragging);
 	LUA_METHOD("getContentSize", lua_fairygui_ScrollPane_getContentSize);
@@ -4690,7 +4690,7 @@ int luaReg_fgui_fguiTransition(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::Transition, "Transition", "fgui.Transition",
-		cc::Ref, "fgui.cocos2d.Ref",
+		cc::Ref, "cc.Ref",
 		nullptr, nullptr);
 	LUA_FIELD("name", lua_fairygui_Transition_name_getter, lua_fairygui_Transition_name_setter);
 	LUA_METHOD("changePlayTimes", lua_fairygui_Transition_changePlayTimes);
@@ -4801,7 +4801,7 @@ int luaReg_fgui_fguiFUIContainer(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::FUIContainer, "FUIContainer", "fgui.FUIContainer",
-		cc::Node, "fgui.cocos2d.Node",
+		cc::Node, "cc.Node",
 		nullptr, nullptr);
 	LUA_FIELD("gOwner", lua_fairygui_FUIContainer_gOwner_getter, lua_fairygui_FUIContainer_gOwner_setter);
 	LUA_METHOD("getAlphaThreshold", lua_fairygui_FUIContainer_getAlphaThreshold);
@@ -6648,7 +6648,7 @@ int luaReg_fgui_fguiGTreeNode(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::GTreeNode, "GTreeNode", "fgui.GTreeNode",
-		cc::Ref, "fgui.cocos2d.Ref",
+		cc::Ref, "cc.Ref",
 		nullptr, nullptr);
 	LUA_METHOD("addChild", lua_fairygui_GTreeNode_addChild);
 	LUA_METHOD("addChildAt", lua_fairygui_GTreeNode_addChildAt);
@@ -6827,7 +6827,7 @@ int luaReg_fgui_fguiIUISource(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::IUISource, "IUISource", "fgui.IUISource",
-		cc::Ref, "fgui.cocos2d.Ref",
+		cc::Ref, "cc.Ref",
 		nullptr, nullptr);
 	LUA_METHOD("getFileName", lua_fairygui_IUISource_getFileName);
 	LUA_METHOD("isLoaded", lua_fairygui_IUISource_isLoaded);
@@ -7492,7 +7492,7 @@ int luaReg_fgui_fguiPopupMenu(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::PopupMenu, "PopupMenu", "fgui.PopupMenu",
-		cc::Ref, "fgui.cocos2d.Ref",
+		cc::Ref, "cc.Ref",
 		nullptr, nullptr);
 	LUA_METHOD("addItem", lua_fairygui_PopupMenu_addItem);
 	LUA_METHOD("addItemAt", lua_fairygui_PopupMenu_addItemAt);
@@ -7844,7 +7844,7 @@ int luaReg_fgui_fguiGTweener(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::GTweener, "GTweener", "fgui.GTweener",
-		cc::Ref, "fgui.cocos2d.Ref",
+		cc::Ref, "cc.Ref",
 		nullptr, nullptr);
 	LUA_FIELD("deltaValue", lua_fairygui_GTweener_deltaValue_getter, lua_fairygui_GTweener_deltaValue_setter);
 	LUA_FIELD("endValue", lua_fairygui_GTweener_endValue_getter, lua_fairygui_GTweener_endValue_setter);
@@ -8317,7 +8317,7 @@ int luaReg_fgui_fguiFUISprite(lua_State* lua_S)
 {
 	LUA_ENTRY("fgui");
 	LUA_CLS_DEF_BASE(fairygui::FUISprite, "FUISprite", "fgui.FUISprite",
-		cc::Sprite, "fgui.cocos2d.Sprite",
+		cc::Sprite, "cc.Sprite",
 		nullptr, nullptr);
 	LUA_METHOD("clearContent", lua_fairygui_FUISprite_clearContent);
 	LUA_METHOD("getFillAmount", lua_fairygui_FUISprite_getFillAmount);
