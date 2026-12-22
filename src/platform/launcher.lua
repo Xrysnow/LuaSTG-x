@@ -124,6 +124,7 @@ end
 
 function M:_resetDraft(source)
     self._draft = self:_readPreferences(source)
+    self._hardwareTargets = {}
     self._previewScale = true
 end
 
@@ -302,11 +303,11 @@ function M:_sampleGamepad()
     local draft = self._draft
     if capture.kind == 'hardware' then
         local identity = gamepad.identity(pad:info())
-        local line = gp.mappingFor(capture.device)
-        local previous = draft.gamepad_hardware[identity] or (line and line:match('^[^,]*,[^,]*,(.*)$'))
-        local fields = gamepad.learnHardware(frame, capture.device, capture.name, previous)
+        local previous, shared = gamepad.hardwareFields(draft.gamepad_hardware[identity])
+        local fields = gamepad.learnHardware(frame, capture.device, capture.name, previous or 'inherit:1')
         if not fields then return end
-        draft.gamepad_hardware[identity] = fields
+        draft.gamepad_hardware[identity] = shared and { fields = fields, shared = true } or fields
+        self._hardwareTargets[identity] = capture.device
     else
         local binding = gamepad.learnAction(frame, capture.device)
         if not binding then return end
@@ -393,11 +394,13 @@ function M:_apply()
         local ok, err = ChangeVideoMode(draft.windowsize_w, draft.windowsize_h, draft.windowed, draft.vsync)
         assert(ok, tr('Cannot apply video mode: ', '无法应用显示模式：') .. tostring(err))
     end
+    gamepad.prepareHardwareForSave(draft.gamepad_hardware)
     for _, name in ipairs(preferences) do setting[name] = copy(draft[name]) end
     SetBGMVolume(setting.bgmvolume / 100)
     SetSEVolume(setting.sevolume / 100)
     SetFPS(setting.render_skip == 1 and 30 or 60)
-    gamepad.loadFromSetting()
+    gamepad.loadFromSetting(self._hardwareTargets)
+    self._hardwareTargets = {}
     local savedInterface, savedFont = setting.imgui_scale, setting.imgui_font_scale
     setting.imgui_scale, setting.imgui_font_scale = draft.imgui_scale, draft.imgui_font_scale
     local saved, err = pcall(M.saveSetting)
@@ -788,6 +791,63 @@ function M:_renderInputPage()
     end
 end
 
+local function mappingDetails(pad, info, id)
+    local mapping = info.mapping
+    local source = pad:mappingStatus()
+    if mapping and mapping.source then
+        for name, value in pairs(gp.MappingSource) do
+            if value == mapping.source then source = source .. ' / ' .. name end
+        end
+    end
+    hint(('GUID %s  ·  %s  ·  %s'):format(info.mappingGuid ~= '' and info.mappingGuid or '—', info.layout, source))
+    for _, detail in ipairs(mapping and mapping.diagnostics or {}) do
+        hint(detail.code .. ' · ' .. detail.message)
+    end
+    local problem = gamepad.hardwareError(id)
+    if problem then hint(tr('Mapping not applied: ', '映射未生效：') .. problem) end
+end
+
+function M:_renderHardwareMapping(pad, key, id)
+    local fields, shared = gamepad.hardwareFields(self._draft.gamepad_hardware[key])
+    local owner = self._hardwareTargets[key] or gamepad.hardwareOwner(key)
+    if fields and not shared and owner ~= id then
+        hint(tr('This saved mapping is not assigned to this connection. Applying it here moves it from the previous device on save.',
+            '已保存的映射未分配给此连接。选择转移并保存后，原设备将恢复默认映射。'))
+        if im.button(tr('Use saved mapping here', '将已保存的映射转移到此手柄')) then
+            self:_cancelCapture()
+            self._hardwareTargets[key], self._dirty = id, true
+        end
+        return
+    end
+    if fields then
+        local changed, value = im.checkbox(tr('Share mapping with matching devices', '与相同身份的手柄共享映射'), shared)
+        if changed then
+            self._draft.gamepad_hardware[key] = value and { fields = fields, shared = true } or fields
+            self._hardwareTargets[key], self._dirty = id, true
+        end
+    end
+    local controls = gamepad.hardwareButtons
+    local target = self._hardwareTarget or 1
+    local names = {}
+    for i, control in ipairs(controls) do names[i] = gamepad.bindLabel(pad, control) end
+    combo(tr('Logical button', '逻辑键'), names[target], names, target, function(i)
+        if i ~= target and self._capture and self._capture.kind == 'hardware' then
+            self:_cancelCapture()
+        end
+        self._hardwareTarget = i
+    end)
+    self:_renderCaptureButton(tr('Learn raw control', '学习原始控件'), 'hardware', controls[self._hardwareTarget or 1])
+    if fields then
+        im.sameLine()
+        if im.button(tr('Reset hardware mapping', '还原硬件映射')) then
+            self._draft.gamepad_hardware[key] = nil
+            self._hardwareTargets[key] = nil
+            self._dirty = true
+            self:_cancelCapture()
+        end
+    end
+end
+
 function M:_renderGamepadDevices()
     local frame = gp.frame()
     local ids, labels = frame:devices(), {}
@@ -819,8 +879,10 @@ function M:_renderGamepadDevices()
     local pad = id and frame:find(id)
     if pad then
         local info = pad:info()
+        local key = gamepad.identity(info)
         text(pad:mapped() and (info.mappingName ~= '' and info.mappingName or info.name)
             or tr('Raw controls · learn a hardware mapping', '原始输入 · 请学习硬件映射'))
+        mappingDetails(pad, info, id)
         if pad:mapped() and im.button(tr('Use for player 1', '分配给玩家 1')) then
             if pad:player() == nil or pad:player() == slot then
                 for _, other in ipairs(ids) do
@@ -828,7 +890,8 @@ function M:_renderGamepadDevices()
                 end
                 local ok, err = gp.assignPlayer(id, slot)
                 if ok then
-                    self._draft.gamepad_preferred, self._dirty = gamepad.identity(info), true
+                    gamepad.claimHardware(key, id)
+                    self._draft.gamepad_preferred, self._dirty = key, true
                 else
                     self._status, self._error = tostring(err), true
                 end
@@ -842,25 +905,7 @@ function M:_renderGamepadDevices()
                 else self._status, self._error = tostring(err), true end
             end
         end
-        local controls = gamepad.hardwareButtons
-        local target = self._hardwareTarget or 1
-        local names = {}
-        for i, control in ipairs(controls) do names[i] = gamepad.bindLabel(pad, control) end
-        combo(tr('Logical button', '逻辑键'), names[target], names, target, function(i)
-            if i ~= target and self._capture and self._capture.kind == 'hardware' then
-                self:_cancelCapture()
-            end
-            self._hardwareTarget = i
-        end)
-        self:_renderCaptureButton(tr('Learn raw control', '学习原始控件'), 'hardware', controls[self._hardwareTarget or 1])
-        if self._draft.gamepad_hardware[gamepad.identity(info)] then
-            im.sameLine()
-            if im.button(tr('Reset hardware mapping', '还原硬件映射')) then
-                self._draft.gamepad_hardware[gamepad.identity(info)] = nil
-                self._dirty = true
-                self:_cancelCapture()
-            end
-        end
+        self:_renderHardwareMapping(pad, key, id)
     end
     local profile = self._draft.gamepad_actions
     if not profile.legacyReviewed then

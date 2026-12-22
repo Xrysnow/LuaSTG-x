@@ -55,8 +55,7 @@ function M.migration(config)
     end
 end
 
--- Match layout as well as model. Same-model units without serials keep separate
--- live IDs and require Start (or explicit selection) when more than one matches.
+-- A settings key identifies a layout and model. It may describe several connections.
 local layoutsWithLegacyIdentity = {
     ['win-directinput8-v1'] = true, ['win-raw-hid-v1'] = true,
     ['linux-evdev-v1'] = true, ['linux-dualsense-hid-v1'] = true,
@@ -88,6 +87,8 @@ end
 
 local profile, configured, selected, tick, lastKey, consumedAt
 local actions, codeActions, installed = {}, {}, {}
+-- Never serialize connection IDs. Keep confirmed owners across launcher reloads.
+local owners, duplicates = {}, {}
 local edges = {}
 local inPause = false
 local databaseLoaded = false
@@ -103,8 +104,9 @@ local function source(action, key, down, emit)
     end
 end
 
-function M.loadFromSetting()
+function M.loadFromSetting(targets)
     configured = setting
+    for key, id in pairs(targets or {}) do owners[key] = id end
     profile = configured.gamepad_actions
     if type(profile) ~= 'table' or profile.version ~= 3 then profile = default_setting.gamepad_actions end
     actions, codeActions = {}, {}
@@ -129,15 +131,55 @@ function M.loadFromSetting()
     selected, tick, consumedAt = nil, nil, nil
 end
 
-local function install(pad, id, info)
-    local identity = M.identity(info)
-    local records = configured.gamepad_hardware
-    local fields = type(records) == 'table' and records[identity] or nil
-    fields = type(fields) == 'string' and fields or ''
-    if not installed[id] and fields == '' and pad:mappingStatus() ~= 'Local' then return end
-    if installed[id] == fields then return end
-    local code = gp.setLocalBindings(id, info.layout, fields)
-    if code and code >= 0 then installed[id] = fields end
+function M.hardwareFields(record)
+    if type(record) == 'string' then return record, false end
+    if type(record) == 'table' and type(record.fields) == 'string' then
+        return record.fields, record.shared == true
+    end
+    return nil, false
+end
+
+function M.prepareHardwareForSave(records)
+    -- Some drivers report the same non-empty serial for every unit. Remember the
+    -- collision so the first one to reconnect after a restart cannot take the mapping.
+    for key in pairs(duplicates) do
+        local fields, shared = M.hardwareFields(records[key])
+        if fields then records[key] = { fields = fields, shared = shared, confirm = true } end
+    end
+end
+
+function M.hardwareOwner(key)
+    return owners[key]
+end
+
+function M.claimHardware(key, id)
+    -- Joining a player must not take an existing owner's mapping away.
+    if not owners[key] then owners[key] = id end
+end
+
+function M.hardwareError(id)
+    return installed[id] and installed[id].problem
+end
+
+local function install(id, info, fields)
+    local state = installed[id]
+    -- Only remove overrides that this module previously installed.
+    if not fields and not (state and state.active) then
+        installed[id] = nil
+        return
+    end
+    if state and state.fields == fields and state.layout == info.layout and not state.retry then return end
+    local code, diagnostics = gp.setLocalBindings(id, info.layout, fields or '')
+    if code and code >= 0 then
+        installed[id] = fields and { fields = fields, layout = info.layout, active = true } or nil
+    else
+        local detail = diagnostics and diagnostics[1]
+        installed[id] = {
+            fields = fields, layout = info.layout, active = state and state.active,
+            problem = detail and detail.message or 'Mapping rejected',
+            retry = detail and detail.code == 'queue-full',
+        }
+    end
 end
 
 local function observe(frame)
@@ -154,24 +196,42 @@ local function observe(frame)
     if not emit or inPause then edges = {} end
     inPause = paused
 
-    local pad, id, match, ambiguous
+    local pad, id, match
     local ids = frame:devices()
-    local live = {}
+    local live, seen = {}, {}
     local slot = profile.slot or 0
+    -- Resolve collisions before installing anything, regardless of enumeration order or player.
     for _, candidate in ipairs(ids) do
         local view = frame:find(candidate)
         local info = view:info()
-        live[candidate] = true
-        install(view, candidate, info)
+        local key = M.identity(info)
+        if seen[key] then duplicates[key] = true end
+        seen[key] = true
+        live[candidate] = { view = view, info = info, key = key }
+    end
+    for key, owner in pairs(owners) do
+        if not live[owner] or live[owner].key ~= key then owners[key] = nil end
+    end
+    for old in pairs(installed) do if not live[old] then installed[old] = nil end end
+    local records = configured.gamepad_hardware
+    for _, candidate in ipairs(ids) do
+        local item = live[candidate]
+        local view, info, key = item.view, item.info, item.key
+        local record = type(records) == 'table' and records[key]
+        if type(record) == 'table' and record.confirm == true then duplicates[key] = true end
+        local fields, shared = M.hardwareFields(record)
+        -- Even one serial-less connection could be a different unit after a restart.
+        local unique = info.serial and info.serial ~= '' and not duplicates[key]
+        if unique and fields then owners[key] = candidate end
+        local confirmed = owners[key] == candidate
+        install(candidate, info, (shared or confirmed) and fields or nil)
         if view:player() == slot then
             pad, id = view, candidate
-        elseif view:mapped() and view:player() == nil and configured.gamepad_preferred == M.identity(info) then
-            ambiguous = match ~= nil
+        elseif view:mapped() and view:player() == nil and configured.gamepad_preferred == key and
+                (confirmed or unique or (not fields and not duplicates[key])) then
             match = candidate
         end
     end
-    for old in pairs(installed) do if not live[old] then installed[old] = nil end end
-    if not pad and match and not ambiguous then gp.assignPlayer(match, slot) end
     for _, action in ipairs(actions) do
         source(action, 'keyboard', not not lstg.GetKeyState(action.code), not first and emit)
         if selected ~= id then
@@ -184,7 +244,11 @@ local function observe(frame)
         if not pad and e.kind == gp.EventKind.Button and payload.button == gp.Button.Start and payload.down and e.reason == gp.Reason.Physical then
             local candidate = frame:find(e.device)
             if candidate and candidate:mapped() and candidate:player() == nil then
-                if gp.assignPlayer(e.device, slot) then break end
+                if gp.assignPlayer(e.device, slot) then
+                    M.claimHardware(live[e.device].key, e.device)
+                    match = nil
+                    break
+                end
             end
         elseif pad and e.device == id and e.kind == gp.EventKind.Device and payload.kind == gp.Change.PlayerChanged then
             useEdges = true
@@ -205,6 +269,7 @@ local function observe(frame)
             end
         end
     end
+    if not pad and match then gp.assignPlayer(match, slot) end
     if pad then
         for _, action in ipairs(actions) do
             if action.axis or action.button then

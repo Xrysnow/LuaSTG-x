@@ -6,7 +6,7 @@ local native = cc.gamepad
 ---@field importMappings fun(utf8: string, source?: cc.gamepad.MappingSource): cc.gamepad.ImportReport Import SDL mapping lines.
 ---@field mappingFor fun(id: integer): string?, cc.gamepad.Error? Read the mapping selected for a connection.
 ---@field watchRaw fun(id: integer): cc.gamepad.Subscription?, cc.gamepad.Error? Keep the subscription to receive raw input.
----@field subscribeSensor fun(id: integer, sensor: cc.gamepad.Sensor, depth: integer): cc.gamepad.Subscription?, cc.gamepad.Error? Buffer up to depth samples (1–4096).
+---@field subscribeSensor fun(id: integer, sensor: cc.gamepad.Sensor, depth: integer): cc.gamepad.Subscription?, cc.gamepad.Error? Keep the newest samples per frame (largest active depth, 1–4096). InputGap reports the sensor and loss count.
 ---@field rumble fun(id: integer, low: number, high: number, durationMs: integer): integer?, cc.gamepad.Error? Set body motor strengths (0–1). A zero duration stops both.
 ---@field triggerRumble fun(id: integer, left: number, right: number, durationMs: integer): integer?, cc.gamepad.Error? Queue independent trigger motor strengths (0–1).
 ---@field rgb fun(id: integer, r: integer, g: integer, b: integer): integer?, cc.gamepad.Error? Set the controller light using 8-bit RGB components.
@@ -65,6 +65,7 @@ function Gamepad.addGamepadMapping(...)
 end
 
 ---Apply SDL binding fields to the connection's current input layout. Returns the same code and diagnostics as addGamepadMapping.
+---Prefix fields with "inherit:1," to keep unedited outputs of the default mapping. Empty fields restore defaults.
 ---@overload fun(id: integer, layoutId: string, bindingFields: string): integer, cc.gamepad.Diagnostic[]
 function Gamepad.setLocalBindings(...)
     return mappingResult(service():setLocalBindings(...))
