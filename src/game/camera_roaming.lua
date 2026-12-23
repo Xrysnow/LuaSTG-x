@@ -133,15 +133,15 @@ function M:_enable()
     local lis = cc.EventListenerTouchAllAtOnce:create()
     local on = false
     local p0
-    lis:registerScriptHandler(function(touches, event)
+    lis:setTouchesBeganCallback(function(touches, event)
         on = true
         p0 = cc.p(touches[1]:getLocation())
-    end, cc.Handler.EVENT_TOUCHES_BEGAN)
-    lis:registerScriptHandler(function(touches, event)
+    end)
+    lis:setTouchesEndedCallback(function(touches, event)
         on = false
         p0 = nil
-    end, cc.Handler.EVENT_TOUCHES_ENDED)
-    lis:registerScriptHandler(function(touches, event)
+    end)
+    lis:setTouchesMovedCallback(function(touches, event)
         if not on then
             return
         end
@@ -156,7 +156,7 @@ function M:_enable()
             self:rotateUp(dy)
         end
         self:setGame()
-    end, cc.Handler.EVENT_TOUCHES_MOVED)
+    end)
     local e = cc.Director:getInstance():getEventDispatcher()
     e:addEventListenerWithFixedPriority(lis, 1)
     self._touchLis = lis
@@ -197,18 +197,18 @@ function M:_enable()
     end, stop_vf)
 
 
-    --local lis_m = cc.EventListenerMouse()
-    --lis_m:registerScriptHandler(function(event)
+    --local lis_m = cc.EventListenerMouse:create()
+    --lis_m:setMouseScrollCallback(function(event)
     --    local sc = event:getScrollY()
     --    self:moveFront(sc * self._moveFactor)
     --    print('EVENT_MOUSE_SCROLL')
-    --end, cc.Handler.EVENT_MOUSE_SCROLL)
-    --e:addEventListenerWithFixedPriority(lis, 1)
+    --end)
+    --e:addEventListenerWithFixedPriority(lis_m, 1)
     --self._mouseLis = lis_m
 
     local scene = cc.Director:getInstance():getRunningScene()
     local node = cc.Node:create()
-    node:scheduleUpdateWithPriorityLua(function()
+    node:scheduleUpdate(function()
         self:_update()
     end, 1)
     node:addTo(scene)

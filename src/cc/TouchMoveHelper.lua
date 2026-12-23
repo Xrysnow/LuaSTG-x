@@ -12,13 +12,13 @@ function M.start()
         listener = cc.EventListenerTouchOneByOne:create()
         listener:setSwallowTouches(false)
 
-        listener:registerScriptHandler(function(touch, event)
+        listener:setTouchBeganCallback(function(touch, event)
             local loc = touch:getLocation()
             loc_begin = loc
             return true
-        end, cc.Handler.EVENT_TOUCH_BEGAN)
+        end)
 
-        listener:registerScriptHandler(function(touch, event)
+        listener:setTouchEndedCallback(function(touch, event)
             if not loc_begin then
                 return false
             end
@@ -30,7 +30,7 @@ function M.start()
             end
             --M.LastMove = { x = dx, y = dy }
             return true
-        end, cc.Handler.EVENT_TOUCH_ENDED)
+        end)
 
         local scene = director:getRunningScene()
         scene:getEventDispatcher():addEventListenerWithFixedPriority(listener, 1)

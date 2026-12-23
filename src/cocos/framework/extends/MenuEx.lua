@@ -22,11 +22,12 @@ THE SOFTWARE.
 
 ]]
 
-local Menu = cc.Menu
 ---@type cc.MenuItem
 local MenuItem = cc.MenuItem
 
 function MenuItem:onClicked(callback)
-    self:registerScriptTapHandler(callback)
+    self:setActivationCallback(callback and function(item)
+        callback(item:getTag(), item)
+    end)
     return self
 end

@@ -137,7 +137,7 @@ function M:onCreate()
     self._status = tr('Select a MOD to begin.', '选择一个 MOD，开始游戏。')
     self:_refreshMods()
     local listener = cc.EventListenerKeyboard:create()
-    listener:registerScriptHandler(function(code)
+    listener:setKeyPressedCallback(function(code)
         if not self._active then return end
         if code == KEY.F5 then
             self:_queue(function() self:_reload() end)
@@ -158,9 +158,9 @@ function M:onCreate()
             keys[capture.name] = code
             self._dirty, self._capture = true, nil
         end
-    end, cc.Handler.EVENT_KEYBOARD_PRESSED)
+    end)
     director:getEventDispatcher():addEventListenerWithSceneGraphPriority(listener, self)
-    self:scheduleUpdateWithPriorityLua(function()
+    self:scheduleUpdate(function()
         if not self._active then return end
         -- onEnter runs inside the parent scene's child traversal. Add the
         -- shared ImGui layer only after that traversal has finished.
@@ -236,10 +236,7 @@ function M:_queue(action)
         self._pending = action
         -- Run outside both ImGui's frame and Node::update: reload can destroy
         -- this view, so its native update callback must have returned first.
-        local scheduler = director:getScheduler()
-        local token
-        token = scheduler:scheduleScriptFunc(function()
-            scheduler:unscheduleScriptEntry(token)
+        director:getScheduler():scheduleOnce(function()
             self._pending = nil
             if not self._active then return end
             local ok, err = pcall(action)
@@ -247,7 +244,7 @@ function M:_queue(action)
                 self._error, self._status = true, tostring(err)
                 SystemLog('Launcher: ' .. self._status)
             end
-        end, 0, false)
+        end)
     end
 end
 

@@ -1,5 +1,6 @@
 local M = {}
 local listener
+local updateNode
 local loc_begin
 local loc_end
 local keytosend
@@ -24,13 +25,13 @@ function M.start()
         listener = cc.EventListenerTouchOneByOne:create()
         listener:setSwallowTouches(false)
 
-        listener:registerScriptHandler(function(touch, event)
+        listener:setTouchBeganCallback(function(touch, event)
             local loc = touch:getLocation()
             loc_begin = loc
             return true
-        end, cc.Handler.EVENT_TOUCH_BEGAN)
+        end)
 
-        listener:registerScriptHandler(function(touch, event)
+        listener:setTouchEndedCallback(function(touch, event)
             if not loc_begin then
                 return false
             end
@@ -55,21 +56,23 @@ function M.start()
             end
             M.LastMove = { x = dx, y = dy }
             return true
-        end, cc.Handler.EVENT_TOUCH_ENDED)
+        end)
 
-        local scene = director:getRunningScene()
-        scene:getEventDispatcher():addEventListenerWithFixedPriority(listener, 1)
-
-        scene:scheduleUpdateWithPriorityLua(function(dt)
-            M.update()
-        end, 0)
+        director:getEventDispatcher():addEventListenerWithFixedPriority(listener, 1)
+        -- Follow the scene lifecycle without replacing the scene's own update.
+        updateNode = cc.Node:create()
+        director:getRunningScene():addChild(updateNode)
+        updateNode:scheduleUpdate(M.update)
     end
 end
 
 function M.finish()
     if listener then
-        director:getRunningScene():getEventDispatcher():removeEventListener(listener)
-        listener = nil
+        director:getEventDispatcher():removeEventListener(listener)
+        if not tolua.isnull(updateNode) then
+            updateNode:removeFromParent()
+        end
+        listener, updateNode = nil, nil
         if keysent then
             sendKeyEvent(keytosend, false)
         end

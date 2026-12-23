@@ -67,33 +67,33 @@ bool InputManager::_init()
 		lastKey = 0;
 	});
 	auto listenerK = EventListenerKeyboard::create();
-	listenerK->onKeyPressed = [this](EventKeyboard::KeyCode keyCode, Event* event) {
+	listenerK->setKeyPressedCallback([this](EventKeyboard::KeyCode keyCode, Event* event) {
 		setKeyState(static_cast<int>(keyCode), true);
-	};
-	listenerK->onKeyReleased = [this](EventKeyboard::KeyCode keyCode, Event* event) {
+	});
+	listenerK->setKeyReleasedCallback([this](EventKeyboard::KeyCode keyCode, Event* event) {
 		setKeyState(static_cast<int>(keyCode), false);
-	};
+	});
 	e->addEventListenerWithFixedPriority(listenerK, 1);
 
 #ifdef CC_PLATFORM_PC
 	auto listenerM = EventListenerMouse::create();
-	listenerM->onMouseDown = [this](EventMouse* event)
+	listenerM->setMouseDownCallback([this](EventMouse* event)
 	{
 		const auto i = static_cast<TMouseButton>(event->getMouseButton());
 		// left, right, middle
 		if (0 <= i && i <= 2)
 			mouseState[i] = true;
-	};
-	listenerM->onMouseUp = [this](EventMouse* event)
+	});
+	listenerM->setMouseUpCallback([this](EventMouse* event)
 	{
 		const auto i = static_cast<TMouseButton>(event->getMouseButton());
 		if (0 <= i && i <= 2)
 			mouseState[i] = false;
-	};
-	listenerM->onMouseMove = [this](EventMouse* event)
+	});
+	listenerM->setMouseMoveCallback([this](EventMouse* event)
 	{
 		mousePosition = event->getLocation();
-	};
+	});
 	e->addEventListenerWithFixedPriority(listenerM, 1);
 #endif
 	return true;

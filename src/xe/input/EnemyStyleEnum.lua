@@ -180,7 +180,7 @@ function M:_loadImages()
             setRotation(aura, 3)
             aura:addTo(node):setLocalZOrder(-1):alignCenter()
             local ii = 0
-            aura:scheduleUpdateWithPriorityLua(function()
+            aura:scheduleUpdate(function()
                 aura:setScale(1.25 + 0.15 * math.sin(ii * 6 / 180 * math.pi))
                 ii = ii + 1
             end, 1)

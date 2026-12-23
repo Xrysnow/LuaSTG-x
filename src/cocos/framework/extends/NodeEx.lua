@@ -122,11 +122,9 @@ function Node:scaleTo(args)
 end
 
 function Node:onUpdate(callback)
-    self:scheduleUpdateWithPriorityLua(callback, 0)
+    self:scheduleUpdate(callback)
     return self
 end
-
-Node.scheduleUpdate = Node.onUpdate
 
 function Node:onNodeEvent(eventName, callback)
     if "enter" == eventName then
@@ -148,16 +146,17 @@ function Node:enableNodeEvents()
         return self
     end
 
-    self:registerScriptHandler(function(state)
-        if state == "enter" then
+    local event = Node.LifecycleEvent
+    self:setLifecycleCallback(function(state)
+        if state == event.Enter then
             self:onEnter_()
-        elseif state == "exit" then
+        elseif state == event.Exit then
             self:onExit_()
-        elseif state == "enterTransitionFinish" then
+        elseif state == event.EnterTransitionFinish then
             self:onEnterTransitionFinish_()
-        elseif state == "exitTransitionStart" then
+        elseif state == event.ExitTransitionStart then
             self:onExitTransitionStart_()
-        elseif state == "cleanup" then
+        elseif state == event.Cleanup then
             self:onCleanup_()
         end
     end)
@@ -167,7 +166,7 @@ function Node:enableNodeEvents()
 end
 
 function Node:disableNodeEvents()
-    self:unregisterScriptHandler()
+    self:setLifecycleCallback(nil)
     self.isNodeEventEnabled_ = false
     return self
 end

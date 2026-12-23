@@ -30,10 +30,10 @@ function TouchKey:create(aTexture, keyCode, isLock)
     tk._keyCode = keyCode
     tk._isLock = isLock
     tk.__isLock = isLock
-    tk:registerScriptHandler(function(tag)
-        if "enter" == tag then
+    tk:setLifecycleCallback(function(event)
+        if event == cc.Node.LifecycleEvent.Enter then
             tk:onEnter()
-        elseif "exit" == tag then
+        elseif event == cc.Node.LifecycleEvent.Exit then
             tk._touchId = nil
             if tk._setInactive then
                 tk._setInactive()
@@ -77,7 +77,7 @@ function TouchKey:onEnter()
     setInactive()
     self._setActive = setActive
     self._setInactive = setInactive
-    listener:registerScriptHandler(function(touch, event)
+    listener:setTouchBeganCallback(function(touch, event)
         if self._touchId ~= nil then return false end
         local loc = touch:getLocation()
         if self._isLock then
@@ -100,21 +100,21 @@ function TouchKey:onEnter()
         end
         self._touchId = touch:getId()
         return true
-    end, cc.Handler.EVENT_TOUCH_BEGAN)
+    end)
 
-    listener:registerScriptHandler(function(touch, event)
+    listener:setTouchEndedCallback(function(touch, event)
         if touch:getId() ~= self._touchId then return end
         self._touchId = nil
         if not self._isLock then
             setInactive()
         end
         return true
-    end, cc.Handler.EVENT_TOUCH_ENDED)
+    end)
     local function resetTouch()
         self._touchId = nil
         setInactive()
     end
-    listener:registerScriptHandler(resetTouch, cc.Handler.EVENT_TOUCH_CANCELLED)
+    listener:setTouchCancelledCallback(resetTouch)
 
     local eventDispatcher = self:getEventDispatcher()
     eventDispatcher:addEventListenerWithSceneGraphPriority(listener, self)
@@ -125,7 +125,7 @@ function TouchKey:onEnter()
         table.insert(self._listeners, reset)
     end
     if self._isLock then
-        self:scheduleUpdateWithPriorityLua(function()
+        self:scheduleUpdate(function()
             self:update()
         end, 0)
     end

@@ -17,11 +17,11 @@ function imgui.create()
     end
     -- toggle with grave key
     local e = cc.EventListenerKeyboard:create()
-    e:registerScriptHandler(function(k)
+    e:setKeyPressedCallback(function(k)
         if k == 123 and _canToggle then
             imgui.setVisible(not imgui.isVisible())
         end
-    end, cc.Handler.EVENT_KEYBOARD_PRESSED)
+    end)
     dir:getEventDispatcher():addEventListenerWithFixedPriority(e, 1)
     -- load
     local iniPath = plus.os == 'android' and (plus.getWritablePath() .. _iniFile) or _iniFile
@@ -33,7 +33,7 @@ function imgui.create()
         print(('read %q failed'):format(_iniFile))
     end
     if not _globalSchedule then
-        _globalSchedule = dir:getScheduler():scheduleScriptFunc(function()
+        _globalSchedule = dir:getScheduler():scheduleCallback(function()
             -- auto save ini
             local io = imgui.getIO()
             if io.WantSaveIniSettings then
@@ -110,7 +110,7 @@ end
 function imgui.off()
     dir:getRunningScene():removeChildByName(layerName)
     if _globalSchedule then
-        dir:getScheduler():unscheduleScriptEntry(_globalSchedule)
+        dir:getScheduler():cancelCallback(_globalSchedule)
         _globalSchedule = nil
     end
 end

@@ -10,7 +10,7 @@ function M:ctor()
     self:_set()
 
     self._timer = 1
-    self:scheduleUpdateWithPriorityLua(std.bind(self._update, self), 1)
+    self:scheduleUpdate(std.bind(self._update, self), 1)
     --
     self:push()
 

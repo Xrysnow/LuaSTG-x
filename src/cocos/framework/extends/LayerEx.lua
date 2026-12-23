@@ -25,56 +25,48 @@ THE SOFTWARE.
 local Layer = cc.Layer
 
 function Layer:onTouch(callback, isMultiTouches, swallowTouches)
-    if type(isMultiTouches) ~= "boolean" then isMultiTouches = false end
-    if type(swallowTouches) ~= "boolean" then swallowTouches = false end
-
-    self:registerScriptTouchHandler(function(state, ...)
-        local args = {...}
+    if callback == nil then return self:removeTouch() end
+    assert(type(callback) == "function", "Layer:onTouch expects a callback")
+    local multi = isMultiTouches == true
+    local function handle(state, x, y)
         local event = {name = state}
-        if isMultiTouches then
-            args = args[1]
-            local points = {}
-            for i = 1, #args, 3 do
-                local x, y, id = args[i], args[i + 1], args[i + 2]
-                points[id] = {x = x, y = y, id = id}
+        if multi then
+            local coords, points = x, {}
+            for i = 1, #coords, 3 do
+                local id = coords[i + 2]
+                points[id] = {x = coords[i], y = coords[i + 1], id = id}
             end
             event.points = points
         else
-            event.x = args[1]
-            event.y = args[2]
+            event.x, event.y = x, y
         end
-        return callback( event )
-    end, isMultiTouches, 0, swallowTouches)
-    self:setTouchEnabled(true)
+        return callback(event)
+    end
+    self:setTouchCallback(handle, multi, swallowTouches == true)
     return self
 end
 
 function Layer:removeTouch()
-    self:unregisterScriptTouchHandler()
-    self:setTouchEnabled(false)
+    self:setTouchCallback(nil)
     return self
 end
 
 function Layer:onKeypad(callback)
-    self:registerScriptKeypadHandler(callback)
-    self:setKeyboardEnabled(true)
+    self:setKeypadCallback(callback)
     return self
 end
 
 function Layer:removeKeypad()
-    self:unregisterScriptKeypadHandler()
-    self:setKeyboardEnabled(false)
+    self:setKeypadCallback(nil)
     return self
 end
 
 function Layer:onAccelerate(callback)
-    self:registerScriptAccelerateHandler(callback)
-    self:setAccelerometerEnabled(true)
+    self:setAccelerationCallback(callback)
     return self
 end
 
 function Layer:removeAccelerate()
-    self:unregisterScriptAccelerateHandler()
-    self:setAccelerometerEnabled(false)
+    self:setAccelerationCallback(nil)
     return self
 end

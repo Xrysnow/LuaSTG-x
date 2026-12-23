@@ -75,7 +75,7 @@ local function CreateControllerUI(parent)
         end
     end
     layout()
-    keys:scheduleUpdateWithPriorityLua(layout, 0)
+    keys:scheduleUpdate(layout, 0)
     return keys
 end
 

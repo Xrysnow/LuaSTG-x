@@ -37,7 +37,7 @@ function M:ctor()
     self._nodes = {}
     self._tree, self._arr = {}, {}
     local ii = 0
-    self:scheduleUpdateWithPriorityLua(function()
+    self:scheduleUpdate(function()
         ii = ii + 1
         if ii % 30 == 5 then
             self:_update()

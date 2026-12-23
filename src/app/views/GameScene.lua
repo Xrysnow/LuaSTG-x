@@ -10,7 +10,7 @@ function Scene:onCreate()
 
     if imgui then
         local listener = cc.EventListenerKeyboard:create()
-        listener:registerScriptHandler(function(code)
+        listener:setKeyPressedCallback(function(code)
             if code ~= KEY.F12 then return end
             if not self._imguiTools then
                 self._imguiLayer, self._imguiTools = require('imgui.lstg.util').load()
@@ -19,11 +19,11 @@ function Scene:onCreate()
             local visible = not self._imguiTools:isVisible()
             self._imguiTools:setVisible(visible)
             imgui.setVisible(visible)
-        end, cc.Handler.EVENT_KEYBOARD_PRESSED)
+        end)
         director:getEventDispatcher():addEventListenerWithSceneGraphPriority(listener, self)
     end
 
-    self:scheduleUpdateWithPriorityLua(function(dt)
+    self:scheduleUpdate(function(dt)
         self:update(dt)
     end, 0)
 

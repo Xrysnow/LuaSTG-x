@@ -31,7 +31,7 @@ end
 
 ---@param attachNode cc.Node
 function M.start(attachNode)
-    attachNode:scheduleUpdateWithPriorityLua(function()
+    attachNode:scheduleUpdate(function()
         process()
     end, 1)
     _running = true

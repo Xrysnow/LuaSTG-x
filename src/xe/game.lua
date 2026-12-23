@@ -231,7 +231,7 @@ function M.start(rank, player, stage_, debugStage, debugSC)
     if not node then
         node = cc.Node:create()
         node:addTo(imgui.get())
-        node:scheduleUpdateWithPriorityLua(M._update, 0)
+        node:scheduleUpdate(M._update, 0)
     end
     stage.next_stage = stage_menu
 

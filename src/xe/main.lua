@@ -186,12 +186,12 @@ function M:onCreate()
     --la:addChild(implot.showDemoWindow)
 
     local e = cc.EventListenerKeyboard:create()
-    e:registerScriptHandler(function(k, ev)
+    e:setKeyPressedCallback(function(k, ev)
         M._kbCode = k
-    end, cc.Handler.EVENT_KEYBOARD_PRESSED)
-    e:registerScriptHandler(function(k, ev)
+    end)
+    e:setKeyReleasedCallback(function(k, ev)
         M._kbCode = nil
-    end, cc.Handler.EVENT_KEYBOARD_RELEASED)
+    end)
     cc.Director:getInstance():getEventDispatcher():addEventListenerWithFixedPriority(e, 1)
 end
 

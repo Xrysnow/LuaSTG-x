@@ -7,7 +7,7 @@ local lis
 function M.start()
     if not lis then
         lis = cc.EventListenerKeyboard:create()
-        lis:registerScriptHandler(function(key)
+        lis:setKeyPressedCallback(function(key)
             if handlers_k[key] then
                 for k, v in pairs(handlers_k[key]) do
                     if v[1] then
@@ -20,8 +20,8 @@ function M.start()
                     v[1](key)
                 end
             end
-        end, cc.Handler.EVENT_KEYBOARD_PRESSED)
-        lis:registerScriptHandler(function(key)
+        end)
+        lis:setKeyReleasedCallback(function(key)
             if handlers_k[key] then
                 for k, v in pairs(handlers_k[key]) do
                     if v[2] then
@@ -34,15 +34,17 @@ function M.start()
                     v[2](key)
                 end
             end
-        end, cc.Handler.EVENT_KEYBOARD_RELEASED)
+        end)
         cc.Director:getInstance():getEventDispatcher()
           :addEventListenerWithFixedPriority(lis, 1)
     end
 end
 
 function M.stop()
-    cc.Director:getInstance():getEventDispatcher()
-      :removeEventListener(lis)
+    if lis then
+        cc.Director:getInstance():getEventDispatcher():removeEventListener(lis)
+        lis = nil
+    end
 end
 
 function M.addHandler(name, key, onPress, onRelease)

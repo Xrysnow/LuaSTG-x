@@ -50,7 +50,7 @@ function M:ctor()
 
     self:_loadIcons()
 
-    self:scheduleUpdateWithPriorityLua(function()
+    self:scheduleUpdate(function()
         local key = require('keycode')
         if lstg.GetKeyState(key.CTRL) and lstg.GetLastKey() == key.R then
             for i, v in ipairs(table.keys(package.loaded)) do
