@@ -79,12 +79,15 @@ function M:_renderColorSelector(nCol)
         nCol = math.max(count, 1)
     end
     local dl = im.getWindowDrawList()
+    local padding = im.p(0, 0)
 
     local ret, any_ret
     for i = 1, #colors do
         local p = im.getCursorScreenPos()
         local sp = self._img[i]
-        ret = im.imageButton(sp, size, 0)
+        im.pushStyleVar(im.StyleVar.FramePadding, padding)
+        ret = im.imageButton(colors[i], sp, size)
+        im.popStyleVar()
         if ret then
             local old = self._sel
             if old ~= i then
@@ -95,7 +98,7 @@ function M:_renderColorSelector(nCol)
             any_ret = true
         end
         if self._sel == i then
-            dl:addRect(p, cc.pAdd(p, size), im.getColorU32(im.Col.ButtonActive), 0, 0, 3)
+            dl:addRect(p, cc.pAdd(p, size), im.getColorU32(im.Col.ButtonActive), 0, 3)
         end
         if i % nCol ~= 0 and i < #colors then
             im.sameLine()

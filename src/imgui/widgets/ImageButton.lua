@@ -75,13 +75,35 @@ function M:setOnClick(f)
     return self
 end
 
+local zero = imgui.vec2(0, 0)
+local one = imgui.vec2(1, 1)
+local transparent = imgui.vec4(0, 0, 0, 0)
+local white = imgui.vec4(1, 1, 1, 1)
+
+local function draw(self)
+    local p = self._param
+    local bg = self:getBgColor() or transparent
+    local tint = self:getTintColor() or white
+    if self._isTexture then
+        return imgui.imageButton(tostring(self), p[1], p[2] or zero, p[3] or zero, p[4] or one, bg, tint)
+    end
+    return imgui.imageButton(tostring(self), p[1], p[2] or zero, bg, tint)
+end
+
 function M:_handler()
-    local ret
-    imgui.pushID(tostring(self))
-    ret = { imgui.imageButton(unpack(self._param)) }
-    imgui.popID()
-    self._ret = ret
-    if ret[1] and self._onclick then
+    local padding = self:getFramePadding()
+    local clicked
+    if padding and padding >= 0 then
+        imgui.pushStyleVar(imgui.StyleVar.FramePadding, imgui.vec2(padding, padding))
+        local ok, result = pcall(draw, self)
+        imgui.popStyleVar()
+        if not ok then error(result, 0) end
+        clicked = result
+    else
+        clicked = draw(self)
+    end
+    self._ret = { clicked }
+    if clicked and self._onclick then
         self:_onclick()
     end
     base._handler(self)

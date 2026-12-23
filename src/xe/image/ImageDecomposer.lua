@@ -101,7 +101,7 @@ function M:ctor(img_info)
         self:_renderToolDivide()
     end)
     self:addChild(function()
-        if im.imageButton(self._icons.Checkerboard) then
+        if im.imageButton('Checkerboard', self._icons.Checkerboard) then
             self._tool_divide_show = true
             im.openPopup(TITLE_DIVIDE)
         end
@@ -119,7 +119,7 @@ function M:ctor(img_info)
     end)
     self:addChild(tool_addrect)
     self:addChild(function()
-        if im.imageButton(self._icons.AdjustWindowSize) then
+        if im.imageButton('AdjustWindowSize', self._icons.AdjustWindowSize) then
             self._tool_addrect_show = true
             im.openPopup(TITLE_ADDRECT)
         end
@@ -130,7 +130,7 @@ function M:ctor(img_info)
     -- clear
     self:addChild(im.sameLine)
     self:addChild(function()
-        if im.imageButton(self._icons.Refresh) then
+        if im.imageButton('Refresh', self._icons.Refresh) then
             self:clearRects()
         end
         if im.isItemHovered() then
@@ -140,7 +140,7 @@ function M:ctor(img_info)
     -- save
     self:addChild(im.sameLine)
     self:addChild(function()
-        if im.imageButton(self._icons.Convert) then
+        if im.imageButton('Convert', self._icons.Convert) then
             self:_save()
         end
         if im.isItemHovered() then
@@ -150,7 +150,7 @@ function M:ctor(img_info)
     -- scale 1:1
     self:addChild(im.sameLine)
     self:addChild(function()
-        if im.imageButton(self._icons.ActualSize) then
+        if im.imageButton('ActualSize', self._icons.ActualSize) then
             self._img_sc = 1
         end
         if im.isItemHovered() then
@@ -160,7 +160,7 @@ function M:ctor(img_info)
     -- scale fit
     self:addChild(im.sameLine)
     self:addChild(function()
-        if im.imageButton(self._icons.ScaleToFit) then
+        if im.imageButton('ScaleToFit', self._icons.ScaleToFit) then
             self._img_sc = -2
         end
         if im.isItemHovered() then
