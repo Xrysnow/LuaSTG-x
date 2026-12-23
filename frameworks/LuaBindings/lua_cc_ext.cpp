@@ -6,20 +6,52 @@
 #include "../Classes/XBuffer.h"
 #include "Util/Utility.h"
 #include "lua_conversion/lua_conversion.hpp"
+#include <limits>
 
 namespace
 {
-template <class RasterSize>
-cc::IntrusivePtr<cc::Sprite> createSVGSprite(const std::string& path, const RasterSize& size)
+bool initImageData(cc::Image* image, lstg::Buffer* data)
+{
+    return data && !data->empty() && data->size() <= (std::numeric_limits<ssize_t>::max)() &&
+           image->initWithImageData(data->data(), static_cast<ssize_t>(data->size()));
+}
+
+bool initRawData(cc::Image* image, lstg::Buffer* data, int width, int height, int bitsPerComponent, bool premultiplied)
+{
+    // Image copies RGBA8888 using int arithmetic and ignores the supplied length.
+    if (!data || width <= 0 || height <= 0 || width > (std::numeric_limits<int>::max)() / 4 / height)
+        return false;
+    const int bytes = width * height * 4;
+    return data->size() >= static_cast<size_t>(bytes) &&
+           image->initWithRawData(data->data(), bytes, width, height, bitsPerComponent, premultiplied);
+}
+
+template <class Init>
+cc::IntrusivePtr<cc::Sprite> createSprite(Init init)
 {
     using namespace cc;
     auto image = cc::IntrusivePtr{new Image()};
-    if (!lstg::initImageWithSVG(image.get(), path, size))
+    if (!init(image.get()))
         return nullptr;
     auto texture = cc::IntrusivePtr{new Texture2D()};
     if (!texture->initWithImage(image.get()))
         return nullptr;
     return Sprite::createWithTexture(texture.get());
+}
+
+cc::IntrusivePtr<cc::Sprite> createRawSprite(lstg::Buffer* data, int width, int height, int bitsPerComponent, bool premultiplied)
+{
+    return createSprite([&](cc::Image* image) {
+        return initRawData(image, data, width, height, bitsPerComponent, premultiplied);
+    });
+}
+
+template <class RasterSize>
+cc::IntrusivePtr<cc::Sprite> createSVGSprite(const std::string& path, const RasterSize& size)
+{
+    return createSprite([&](cc::Image* image) {
+        return lstg::initImageWithSVG(image, path, size);
+    });
 }
 }
 
@@ -28,9 +60,7 @@ cc::IntrusivePtr<cc::Sprite> createSVGSprite(const std::string& path, const Rast
 int lua_cc_ext_Image_initWithImageData(lua_State* lua_S)
 {
     LUA_INVOKE_HEADER("cc.Image", "cc.Image:initWithImageData");
-    LUA_TRY_INVOKE_R(1, [](cc::Image* image, lstg::Buffer* data) {
-        return data && image->initWithImageData(data->data(), data->size());
-    });
+    LUA_TRY_INVOKE_R(1, &initImageData);
     LUA_INVOKE_FOOTER("1");
 }
 
@@ -39,12 +69,9 @@ int lua_cc_ext_Image_initWithRawData(lua_State* lua_S)
     LUA_INVOKE_HEADER("cc.Image", "cc.Image:initWithRawData");
     LUA_TRY_INVOKE_R(4, [](cc::Image* image, lstg::Buffer* data,
         int width, int height, int bitsPerComponent) {
-        return data && image->initWithRawData(data->data(), data->size(), width, height, bitsPerComponent);
+        return initRawData(image, data, width, height, bitsPerComponent, false);
     });
-    LUA_TRY_INVOKE_R(5, [](cc::Image* image, lstg::Buffer* data,
-        int width, int height, int bitsPerComponent, bool premultiplied) {
-        return data && image->initWithRawData(data->data(), data->size(), width, height, bitsPerComponent, premultiplied);
-    });
+    LUA_TRY_INVOKE_R(5, &initRawData);
     LUA_INVOKE_FOOTER("4,5");
 }
 
@@ -99,6 +126,28 @@ int lua_cc_ext_Sprite_newImage(lua_State* lua_S)
     LUA_INVOKE_FOOTER("0,1");
 }
 
+int lua_cc_ext_Sprite_createWithImageData(lua_State* lua_S)
+{
+    LUA_SINVOKE_HEADER("cc.Sprite", "cc.Sprite:createWithImageData");
+    LUA_TRY_INVOKE_R(1, [](lstg::Buffer* data) {
+        return createSprite([&](cc::Image* image) { return initImageData(image, data); });
+    });
+    LUA_SINVOKE_FOOTER("1");
+}
+
+int lua_cc_ext_Sprite_createWithRawData(lua_State* lua_S)
+{
+    // Preserve the Lua helper's optional trailing preMulti argument.
+    if (lua_gettop(lua_S) == 6 && lua_isnil(lua_S, 6))
+        lua_pop(lua_S, 1);
+    LUA_SINVOKE_HEADER("cc.Sprite", "cc.Sprite:createWithRawData");
+    LUA_TRY_INVOKE_R(4, [](lstg::Buffer* data, int width, int height, int bitsPerComponent) {
+        return createRawSprite(data, width, height, bitsPerComponent, false);
+    });
+    LUA_TRY_INVOKE_R(5, &createRawSprite);
+    LUA_SINVOKE_FOOTER("4,5");
+}
+
 int lua_cc_ext_Sprite_createWithSVGFile(lua_State* lua_S)
 {
     // The old Lua helper omitted a nil size through unpack({path, size}).
@@ -142,6 +191,8 @@ int register_all_cc_ext(lua_State* tolua_S)
     if (lua_istable(tolua_S, -1))
     {
         tolua_function(tolua_S, "newImage", lua_cc_ext_Sprite_newImage);
+        tolua_function(tolua_S, "createWithImageData", lua_cc_ext_Sprite_createWithImageData);
+        tolua_function(tolua_S, "createWithRawData", lua_cc_ext_Sprite_createWithRawData);
         tolua_function(tolua_S, "createWithSVGFile", lua_cc_ext_Sprite_createWithSVGFile);
     }
     lua_pop(tolua_S, 1);
