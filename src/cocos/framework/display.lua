@@ -38,7 +38,9 @@ if not view then
             height = CC_DESIGN_RESOLUTION.height
         end
     end
-    view = cc.RenderViewImpl:createWithRect(CC_WINDOW_TITLE or "cocos-x", cc.rect(0, 0, width, height))
+    assert(cc.RenderViewImpl.createWindowed, "Missing platform render view")
+    view = assert(cc.RenderViewImpl:createWindowed(CC_WINDOW_TITLE or "cocos-x", cc.size(width, height)),
+        "Unable to create a render window")
     director:setRenderView(view)
 end
 

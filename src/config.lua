@@ -67,24 +67,19 @@ end
 local director = cc.Director:getInstance()
 local view = director:getRenderView()
 
-local function rect(_x, _y, _width, _height)
-    return { x = _x, y = _y, width = _width, height = _height }
-end
 if not view then
+    assert(isDesktop, 'The platform host must install its render view before loading config.lua')
     local setting = M.setting
     local title = M.getWindowTitle(setting)
     if not setting.windowed then
-        view = cc.RenderViewImpl:createWithFullScreen(title)
+        view = cc.RenderViewImpl:createFullscreen(title)
     end
     -- Locked/disconnected displays may not expose a fullscreen mode.
     if not view then
-        local frame = rect(0, 0, setting.windowsize_w, setting.windowsize_h)
-        if isDesktop and setting.resizable then
-            view = cc.RenderViewImpl:createWithRect(title, frame, 1, true)
-        else
-            view = cc.RenderViewImpl:createWithRect(title, frame)
-        end
+        local size = { width = setting.windowsize_w, height = setting.windowsize_h }
+        view = cc.RenderViewImpl:createWindowed(title, size, setting.resizable)
     end
+    assert(view, 'Unable to create a render window')
     director:setRenderView(view)
     if lstg.GetPlatform() == 'linux' then
         view:setIcon('icon.png')

@@ -80,7 +80,7 @@ private:
 
 	public:
 		void updateRenderMode(RenderMode* m);
-		//TODO: should be set before RenderViewImpl::create
+		// TODO: set before creating the render view
 		void setAALevel(int lv)noexcept;
 		void setVsync(bool v)noexcept;
 		bool isVsync() const noexcept;
