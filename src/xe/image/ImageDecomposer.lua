@@ -7,88 +7,14 @@ local wi = require('imgui.Widget')
 local TITLE_DIVIDE = 'Divide'
 local TITLE_ADDRECT = 'Add rect'
 
-local function getBG()
-    local data = ''
-    data = data .. '\x33\x33\x33\xff'
-    data = data .. '\x66\x66\x66\xff'
-    data = data .. '\x66\x66\x66\xff'
-    data = data .. '\x33\x33\x33\xff'
-    local buf = lstg.Buffer:createFromString(data)
-    -- Restricted Ref construction: research/lua-binding-convergence_2026-11-01/core/callers.md
-    local img = cc.Image()
-    if not img:initWithRawData(buf, 2, 2, 4) then
-        return nil
-    end
-    -- Restricted Ref construction: research/lua-binding-convergence_2026-11-01/core/callers.md
-    local tex = cc.Texture2D()
-    if not tex:initWithImage(img) then
-        return nil
-    end
-    tex:setTexParameters({
-            minFilter = ccb.SamplerFilter.NEAREST,
-            magFilter = ccb.SamplerFilter.NEAREST,
-            sAddressMode = ccb.SamplerAddressMode.REPEAT,
-            tAddressMode = ccb.SamplerAddressMode.REPEAT,
-    })
-    return cc.Sprite:createWithTexture(tex)
-end
-
-local function getIcons()
-    local names = {
-        "ActualSize",
-        "AdjustWindowSize",
-        "AutoZoom",
-        "Checkerboard",
-        "Convert",
-        "Delete",
-        --"Edit",
-        "FlipHorz",
-        "FlipVert",
-        "FullScreen",
-        "GoToFirst",
-        "GoToImage",
-        "GotoLast",
-        "LockRatio",
-        "Menu",
-        "OpenFile",
-        --"Print",
-        "Refresh",
-        "RotateLeft",
-        "RotateRight",
-        "ScaleToFill",
-        "ScaleToFit",
-        "ScaleToHeight",
-        "ScaleToWidth",
-        --"Slideshow",
-        --"ThumbnailBar",
-        --"ViewNextImage",
-        --"ViewPreviousImage",
-        --"ZoomIn",
-        --"ZoomOut",
-    }
-    local cache = cc.Director:getInstance():getTextureCache()
-    ---@type table<string,cc.Sprite>
-    local ret = {}
-    for i, v in ipairs(names) do
-        local path = ('icp/icon/%s.png'):format(v)
-        local tex = cache:getTextureForKey(path)
-        local sp = cc.Sprite:createWithTexture(tex)
-        ret[v] = sp
-    end
-    return ret
-end
+local util = require('xe.image.util')
 
 function M:ctor(img_info)
     base.ctor(self)
     assert(img_info)
     self._img = img_info
     --
-    local icons = getIcons()
-    self._icons = icons
-    for k, v in pairs(icons) do
-        self:addChild(v)
-        v:setVisible(false)
-    end
+    self._icons = util.addIcons(self, 'icp/icon')
 
     -- rects are in texture coord
     self._rects = self._img.rects or {}
@@ -101,7 +27,7 @@ function M:ctor(img_info)
         self:_renderToolDivide()
     end)
     self:addChild(function()
-        if im.imageButton('Checkerboard', self._icons.Checkerboard) then
+        if util.iconButton(self._icons, 'Checkerboard', 'Divide') then
             self._tool_divide_show = true
             im.openPopup(TITLE_DIVIDE)
         end
@@ -119,7 +45,7 @@ function M:ctor(img_info)
     end)
     self:addChild(tool_addrect)
     self:addChild(function()
-        if im.imageButton('AdjustWindowSize', self._icons.AdjustWindowSize) then
+        if util.iconButton(self._icons, 'AdjustWindowSize', 'Add rect') then
             self._tool_addrect_show = true
             im.openPopup(TITLE_ADDRECT)
         end
@@ -130,7 +56,7 @@ function M:ctor(img_info)
     -- clear
     self:addChild(im.sameLine)
     self:addChild(function()
-        if im.imageButton('Refresh', self._icons.Refresh) then
+        if util.iconButton(self._icons, 'Refresh', 'Clear rects') then
             self:clearRects()
         end
         if im.isItemHovered() then
@@ -140,7 +66,7 @@ function M:ctor(img_info)
     -- save
     self:addChild(im.sameLine)
     self:addChild(function()
-        if im.imageButton('Convert', self._icons.Convert) then
+        if util.iconButton(self._icons, 'Convert', 'Save result') then
             self:_save()
         end
         if im.isItemHovered() then
@@ -150,7 +76,7 @@ function M:ctor(img_info)
     -- scale 1:1
     self:addChild(im.sameLine)
     self:addChild(function()
-        if im.imageButton('ActualSize', self._icons.ActualSize) then
+        if util.iconButton(self._icons, 'ActualSize', 'Scale to 1:1') then
             self._img_sc = 1
         end
         if im.isItemHovered() then
@@ -160,7 +86,7 @@ function M:ctor(img_info)
     -- scale fit
     self:addChild(im.sameLine)
     self:addChild(function()
-        if im.imageButton('ScaleToFit', self._icons.ScaleToFit) then
+        if util.iconButton(self._icons, 'ScaleToFit', 'Scale to fit') then
             self._img_sc = -2
         end
         if im.isItemHovered() then
@@ -174,9 +100,10 @@ function M:ctor(img_info)
     --
     self:addChild(im.separator)
     --
-    local bg = getBG()
-    bg:setVisible(false):addTo(self)
-    self._bg = bg
+    self._bg = util.createCheckerboard()
+    if self._bg then
+        self._bg:setVisible(false):addTo(self)
+    end
     self._img_sc = -1
     local canvas = wi.ChildWindow('icp.canvas')
     canvas:addTo(self)
@@ -186,7 +113,7 @@ function M:ctor(img_info)
     canvas:setFlags(im.WindowFlags.AlwaysHorizontalScrollbar)
 end
 
-function M:_setDivede()
+function M:_setDivide()
     if self._clear_before_divide then
         self:clearRects()
     end
@@ -248,7 +175,9 @@ function M:_render()
     local a = cc.pAdd(p, cc.p(dx, dy))
     local b = cc.pAdd(a, sz)
     local dl = im.getWindowDrawList()
-    dl:addImage(self._bg:getTexture(), a, b, cc.p(0, 0), cc.p(sz.x / 16, sz.y / 16))
+    if self._bg then
+        dl:addImage(self._bg:getTexture(), a, b, cc.p(0, 0), cc.p(sz.x / 16, sz.y / 16))
+    end
     dl:addImage(self._img.sprite, a, b)
 
     for i, v in ipairs(self._rects) do
@@ -300,7 +229,7 @@ function M:_renderToolDivide()
         im.columns(1)
         im.textWrapped('Note: This will clear all rects set before')
         if im.button('OK') then
-            self:_setDivede()
+            self:_setDivide()
             self._tool_divide_show = false
         end
         im.sameLine()
@@ -339,7 +268,7 @@ end
 
 function M:_save()
     local name = string.filename(self._img.name, false)
-    return require('xe.image.util').saveRegions(self, self._img, self._rects, name)
+    return util.saveRegions(self, self._img, self._rects, name)
 end
 
 return M

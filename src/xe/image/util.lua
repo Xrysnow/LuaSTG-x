@@ -1,6 +1,44 @@
 --
 local M = {}
 
+---@return cc.Sprite|nil
+function M.createCheckerboard()
+    local dark, light = '\x33\x33\x33\xff', '\x66\x66\x66\xff'
+    local buf = lstg.Buffer:createFromString(dark .. light .. light .. dark)
+    local sprite = cc.Sprite:createWithRawData(buf, 2, 2, 8)
+    if sprite then
+        sprite:getTexture():setTexParameters({
+            minFilter = ccb.SamplerFilter.NEAREST,
+            magFilter = ccb.SamplerFilter.NEAREST,
+            sAddressMode = ccb.SamplerAddressMode.REPEAT,
+            tAddressMode = ccb.SamplerAddressMode.REPEAT,
+        })
+    end
+    return sprite
+end
+
+function M.addIcons(view, directory)
+    local cache = cc.Director:getInstance():getTextureCache()
+    local icons = {}
+    for _, name in ipairs({ 'Checkerboard', 'AdjustWindowSize', 'Refresh', 'Convert', 'ActualSize', 'ScaleToFit' }) do
+        local texture = cache:addImage(directory .. '/' .. name .. '.png')
+        local sprite = texture and cc.Sprite:createWithTexture(texture)
+        if sprite then
+            view:addChild(sprite)
+            sprite:setVisible(false)
+            icons[name] = sprite
+        end
+    end
+    return icons
+end
+
+function M.iconButton(icons, name, label)
+    if icons[name] then
+        return imgui.imageButton(name, icons[name])
+    end
+    return imgui.button(label)
+end
+
 function M.selectImage(callback)
     return require('platform.FileDialog').openPath('png,jpg,bmp', nil, callback)
 end
