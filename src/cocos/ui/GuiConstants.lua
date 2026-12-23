@@ -155,7 +155,9 @@ ccui.ScrollviewEventType = {
     bounceLeft = 7,
     bounceRight = 8,
     containerMoved = 9,
-    autoscrollEnded = 10,
+    scrollingBegan = 10,
+    scrollingEnded = 11,
+    autoscrollEnded = 12,
 }
 
 ccui.ListViewDirection = {
