@@ -284,8 +284,13 @@ bool ComponentManager::collisionCheck(ComponentManager* other) const
 		const auto dx = PROP(x) - pool->x[other->obj->id];
 		const auto dy = PROP(y) - pool->y[other->obj->id];
 		const auto sum = colli1->col_r + colli2->col_r;
-		// AABB fast check
-		if (dx >= sum ||
+		if (sum == 0.f)
+		{
+			// Only explicit points may reach the exact position check at zero radius.
+			if (colli1->type != ColliderType::Point || colli2->type != ColliderType::Point)
+				return false;
+		}
+		else if (dx >= sum ||
 			dx <= -sum ||
 			dy >= sum ||
 			dy <= -sum)
