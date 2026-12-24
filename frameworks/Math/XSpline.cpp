@@ -1,4 +1,5 @@
 ﻿#include "XSpline.h"
+#include <cmath>
 
 using namespace cc;
 using namespace xmath;
@@ -35,39 +36,35 @@ float spline::CatmullRom(float t, float p1, float p2, float p3, float p4)
 	return Cardinal(t, p1, p2, p3, p4, .5f);
 }
 
-inline float t_next(float ti, const Vec2& pi, const Vec2& pj, float alpha = 0.5) {
-	const auto dx = pj.x - pi.x;
-	const auto dy = pj.y - pi.y;
-	return std::pow(std::sqrt(dx*dx + dy * dy), alpha) + ti;
-}
 Vec2 spline::CentripetalCatmullRom(float t, const Vec2& p1, const Vec2& p2, const Vec2& p3, const Vec2& p4)
 {
-	constexpr auto t0 = 0.f;
-	const auto t1 = t_next(t0, p1, p2);
-	const auto t2 = t_next(t1, p2, p3);
-	const auto t3 = t_next(t2, p3, p4);
+	if (t == 1.f) return p3;
+	if (t == 0.f || p2 == p3) return p2;
 
-	t = t1 * (1.f - t) + t2 * t;
+	const auto dx = double(p3.x) - p2.x;
+	const auto dy = double(p3.y) - p2.y;
+	const auto length = std::hypot(dx, dy);
+	const auto step = std::sqrt(length);
 
-	const auto t01 = (t - t0) / (t1 - t0);
-	const auto t12 = (t - t1) / (t2 - t1);
-	const auto t23 = (t - t2) / (t3 - t2);
-	const auto t02 = (t - t0) / (t2 - t0);
-	const auto t13 = (t - t1) / (t3 - t1);
+	// Hermite tangent minus the central chord. Use local knot intervals so a
+	// short chord cannot disappear when added to a much larger knot value.
+	struct Offset { double x, y; };
+	const auto tangentOffset = [=](const Vec2& a, const Vec2& b) -> Offset {
+		const auto x = double(b.x) - a.x;
+		const auto y = double(b.y) - a.y;
+		const auto neighbor = std::hypot(x, y);
+		if (neighbor == 0.) return {}; // Reflected control gives the chord tangent.
+		const auto outerStep = std::sqrt(neighbor);
+		const auto outerWeight = outerStep / (outerStep + step);
+		const auto innerWeight = step / (outerStep + step);
+		return {outerWeight * length * (x / neighbor) - innerWeight * dx,
+			outerWeight * length * (y / neighbor) - innerWeight * dy};
+	};
 
-	const auto A1_x = (1 - t01)*p1.x + t01 * p2.x;
-	const auto A2_x = (1 - t12)*p2.x + t12 * p3.x;
-	const auto A3_x = (1 - t23)*p3.x + t23 * p4.x;
-	const auto B1_x = (1 - t02)*A1_x + t02 * A2_x;
-	const auto B2_x = (1 - t13)*A2_x + t13 * A3_x;
-
-	const auto A1_y = (1 - t01)*p1.y + t01 * p2.y;
-	const auto A2_y = (1 - t12)*p2.y + t12 * p3.y;
-	const auto A3_y = (1 - t23)*p3.y + t23 * p4.y;
-	const auto B1_y = (1 - t02)*A1_y + t02 * A2_y;
-	const auto B2_y = (1 - t13)*A2_y + t13 * A3_y;
-
+	const auto left = tangentOffset(p1, p2);
+	const auto right = tangentOffset(p3, p4);
+	const auto u = 1. - t;
 	return {
-		(1 - t12)*B1_x + t12 * B2_x,
-		(1 - t12)*B1_y + t12 * B2_y};
+		float(u * p2.x + double(t) * p3.x + u * t * (u * left.x - t * right.x)),
+		float(u * p2.y + double(t) * p3.y + u * t * (u * left.y - t * right.y))};
 }
