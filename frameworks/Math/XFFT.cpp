@@ -3,6 +3,8 @@
 #include "XConstant.h"
 #include <climits>
 #include <cstdint>
+#include <new>
+#include <utility>
 
 #define CHECK_N if (!window || N == 0 || N > SIZE_MAX / sizeof(float)) return; else if (N == 1) { window[0] = 1.f; return; }
 
@@ -198,19 +200,16 @@ void xmath::fft::fft(size_t N, void* workset, float* in, float* outComplex, floa
 	tryFFT(N, workset, SIZE_MAX, in, N, outComplex, SIZE_MAX, outNorm, outNorm ? N / 2 : 0);
 }
 
-bool xmath::fft::tryFFT(size_t N, void* workset, size_t worksetBytes, const float* in, size_t inputCount,
-	float* outComplex, size_t complexCount, float* outNorm, size_t normCount)
+static bool validFFTBuffers(size_t N, const float* in, size_t inputCount,
+	const float* outComplex, size_t complexCount, const float* outNorm, size_t normCount)
 {
-	if (!workset || !in || !outComplex || inputCount < N || complexCount / 2 < N ||
-		(outNorm ? normCount < N / 2 : normCount != 0) ||
-		reinterpret_cast<uintptr_t>(workset) % alignof(void*) != 0)
-		return false;
-	const auto bytes = getNeededWorksetSize(N);
-	if (bytes == size_t(-1) || bytes > worksetBytes)
-		return false;
-	auto* plan = static_cast<Meow_FFT_Workset_Real*>(workset);
-	if (meow_fft_generate_workset_real(static_cast<int>(N), plan) != bytes)
-		return false;
+	return in && outComplex && inputCount >= N && complexCount / 2 >= N &&
+		(outNorm ? normCount >= N / 2 : normCount == 0);
+}
+
+static bool executeFFT(size_t N, const Meow_FFT_Workset_Real* plan,
+	const float* in, float* outComplex, float* outNorm)
+{
 	auto* out = reinterpret_cast<Meow_FFT_Complex*>(outComplex);
 	if (!meow_fft_try_real(plan, in, out))
 		return false;
@@ -225,4 +224,45 @@ bool xmath::fft::tryFFT(size_t N, void* workset, size_t worksetBytes, const floa
 		}
 	}
 	return true;
+}
+
+bool xmath::fft::RealFFTPlan::prepare(size_t N)
+{
+	if (workset && length == N)
+		return true;
+	const auto required = getNeededWorksetSize(N);
+	if (required == size_t(-1))
+		return false;
+	std::unique_ptr<unsigned char[]> storage(new (std::nothrow) unsigned char[required]);
+	auto* plan = reinterpret_cast<Meow_FFT_Workset_Real*>(storage.get());
+	if (!plan || meow_fft_generate_workset_real(static_cast<int>(N), plan) != required)
+		return false;
+	workset = std::move(storage);
+	length = N;
+	bytes = required;
+	return true;
+}
+
+bool xmath::fft::RealFFTPlan::execute(const float* in, size_t inputCount,
+	float* outComplex, size_t complexCount, float* outNorm, size_t normCount) const
+{
+	if (!workset || !validFFTBuffers(length, in, inputCount, outComplex, complexCount, outNorm, normCount))
+		return false;
+	return executeFFT(length, reinterpret_cast<const Meow_FFT_Workset_Real*>(workset.get()),
+		in, outComplex, outNorm);
+}
+
+bool xmath::fft::tryFFT(size_t N, void* workset, size_t worksetBytes, const float* in, size_t inputCount,
+	float* outComplex, size_t complexCount, float* outNorm, size_t normCount)
+{
+	if (!workset || reinterpret_cast<uintptr_t>(workset) % alignof(void*) != 0 ||
+		!validFFTBuffers(N, in, inputCount, outComplex, complexCount, outNorm, normCount))
+		return false;
+	const auto bytes = getNeededWorksetSize(N);
+	if (bytes == size_t(-1) || bytes > worksetBytes)
+		return false;
+	auto* plan = static_cast<Meow_FFT_Workset_Real*>(workset);
+	if (meow_fft_generate_workset_real(static_cast<int>(N), plan) != bytes)
+		return false;
+	return executeFFT(N, plan, in, outComplex, outNorm);
 }

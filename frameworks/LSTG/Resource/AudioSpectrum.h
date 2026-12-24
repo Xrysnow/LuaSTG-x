@@ -13,33 +13,31 @@ namespace lstg::detail
 		static constexpr size_t sampleCount = 512;
 		std::array<float, sampleCount> samples;
 		std::array<float, sampleCount> window;
-		std::vector<char> workset;
+		xmath::fft::RealFFTPlan plan;
 		std::vector<float> output;
 		std::array<float, sampleCount / 2> magnitudes{};
 
 		bool prepare()
 		{
-			if (!workset.empty())
+			if (plan.worksetBytes())
 				return true;
-			const auto bytes = xmath::fft::getNeededWorksetSize(sampleCount);
-			if (bytes == size_t(-1) || !xmath::fft::tryGetWindow(sampleCount, window.data(), window.size()))
+			if (!xmath::fft::tryGetWindow(sampleCount, window.data(), window.size()))
 				return false;
 			try
 			{
 				output.resize(sampleCount * 2);
-				workset.resize(bytes);
 			}
 			catch (const std::bad_alloc&)
 			{
 				return false;
 			}
-			return true;
+			return plan.prepare(sampleCount);
 		}
 
 	public:
 		size_t size() const { return magnitudes.size(); }
 		float* data() { return magnitudes.data(); }
-		size_t bufferBytes() const { return workset.size() + output.size() * sizeof(float); }
+		size_t bufferBytes() const { return plan.worksetBytes() + output.size() * sizeof(float); }
 
 		bool update(const uint8_t* buffer, size_t bytes, int frameBytes, int channels)
 		{
@@ -62,8 +60,8 @@ namespace lstg::detail
 					value -= scale * 2;
 				samples[i] = float(value) / scale * window[i];
 			}
-			return xmath::fft::tryFFT(sampleCount, workset.data(), workset.size(), samples.data(),
-				samples.size(), output.data(), output.size(), magnitudes.data(), magnitudes.size());
+			return plan.execute(samples.data(), samples.size(), output.data(), output.size(),
+				magnitudes.data(), magnitudes.size());
 		}
 	};
 }

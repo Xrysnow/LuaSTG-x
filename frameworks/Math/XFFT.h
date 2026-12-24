@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cmath>
+#include <memory>
 
 namespace xmath
 {
@@ -52,7 +53,29 @@ namespace xmath
 
 		/** Real FFT requires even N >= 4. Returns size_t(-1) on invalid length or size overflow. */
 		size_t getNeededWorksetSize(size_t N);
+		/** Owns a fixed-address workset with internal pointers. Reuse one plan per stream.
+		 * Preparing the same length is a no-op. Failure leaves any previous plan usable. */
+		class RealFFTPlan
+		{
+		public:
+			RealFFTPlan() = default;
+			RealFFTPlan(const RealFFTPlan&) = delete;
+			RealFFTPlan& operator=(const RealFFTPlan&) = delete;
+
+			[[nodiscard]] bool prepare(size_t N);
+			size_t worksetBytes() const { return bytes; }
+			// Same buffer requirements and output layout as tryFFT, using the prepared length.
+			[[nodiscard]] bool execute(const float* in, size_t inputCount, float* outComplex,
+				size_t complexCount, float* outNorm = nullptr, size_t normCount = 0) const;
+
+		private:
+			std::unique_ptr<unsigned char[]> workset;
+			size_t length = 0;
+			size_t bytes = 0;
+		};
+
 		/** Non-overlapping buffers. Workset size in bytes, all other counts in floats.
+		 * Reinitializes caller-owned storage on each call.
 		 * Requires N inputs, 2*N complex output slots and optionally N/2 magnitudes.
 		 * Returns false before writing outputs on invalid arguments or workset failure. */
 		bool tryFFT(size_t N, void* workset, size_t worksetBytes, const float* in, size_t inputCount,
