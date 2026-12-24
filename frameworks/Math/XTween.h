@@ -13,6 +13,8 @@ namespace xmath
 		float cubicIn(float t);
 		float cubicOut(float t);
 		float cubicInOut(float t);
+		// Power curves require finite t and a finite, nonzero exponent.
+		// Use |p| for negative exponents. Invalid inputs return NaN at every t.
 		float powIn(float t, float p = 1);
 		float powOut(float t, float p = 1);
 		float powInOut(float t, float p = 1);
@@ -25,6 +27,8 @@ namespace xmath
 		float circIn(float t);
 		float circOut(float t);
 		float circInOut(float t);
+		// Elastic curves require finite t, amplitude a and period p, with p > 0.
+		// Amplitudes below 1 use 1. Invalid inputs return NaN, including endpoints.
 		float elasticIn(float t, float a = 1, float p = 0.3);
 		float elasticOut(float t, float a = 1, float p = 0.3);
 		float elasticInOut(float t, float a = 1, float p = 0.45);
@@ -42,6 +46,9 @@ namespace xmath
 		void cubicIn(float v0, float v1, size_t n, float* out);
 		void cubicOut(float v0, float v1, size_t n, float* out);
 		void cubicInOut(float v0, float v1, size_t n, float* out);
+		// Power and elastic batches use the scalar rules at i/(n-1). Invalid
+		// parameters or non-finite bounds fill all n samples with NaN.
+		// As with other batches, null out or n < 2 leaves the output untouched.
 		void powIn(float v0, float v1, size_t n, float* out, float p = 1);
 		void powOut(float v0, float v1, size_t n, float* out, float p = 1);
 		void powInOut(float v0, float v1, size_t n, float* out, float p = 1);

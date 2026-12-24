@@ -50,25 +50,28 @@ function M.cubicInOut(t)
     return (t * t * t + 2) / 2
 end
 
+local function finite(value)
+    return value > -math.huge and value < math.huge
+end
+
+-- A missing exponent defaults to 1. Explicit zero and non-finite inputs
+-- return NaN throughout the curve, including its endpoints.
 function M.powIn(t, p)
-    p = math.abs(p or 1)
-    return math.pow(t, p)
+    if p == nil then p = 1 end
+    if not finite(t) or not finite(p) or p == 0 then return 0 / 0 end
+    return math.pow(t, math.abs(p))
 end
 
 function M.powOut(t, p)
-    p = math.abs(p or 1)
-    t = 1 - t
-    return 1 - math.pow(t, p)
+    return 1 - M.powIn(1 - t, p)
 end
 
 function M.powInOut(t, p)
-    p = math.abs(p or 1)
     t = t * 2
     if (t < 1) then
-        return math.pow(t, p) / 2
+        return M.powIn(t, p) / 2
     end
-    t = 2 - t
-    return 1 - math.pow(t, p) / 2
+    return 1 - M.powIn(2 - t, p) / 2
 end
 
 function M.sineIn(t)
@@ -122,38 +125,25 @@ function M.circInOut(t)
     return 1 - M.circIn(t) / 2
 end
 
+-- All inputs must be finite and the period must be positive. Amplitudes
+-- below 1 retain the original floor. Validate before returning endpoints.
 function M.elasticIn(t, a, p)
-    a = a or 1
-    p = p or 0.3
-    if (t == 0) then
-        return 0
-    end
-    local s
-    if (a < 1) then
-        a = 1
-        s = p / 4
-    else
-        s = p / pix2 * math.asin(1 / a)
-    end
-    t = t - 1
-    return -(a * math.pow(2, 10 * t) * math.sin((t - s) * pix2 / p))
+    if a == nil then a = 1 end
+    if p == nil then p = 0.3 end
+    if not finite(t) or not finite(a) or not finite(p) or p <= 0 then return 0 / 0 end
+    if t == 0 or t == 1 then return t end
+    a = math.max(1, a)
+    local offset = t - 1
+    local phase = math.fmod(offset, p) / p * pix2 - math.asin(1 / a)
+    return -a * math.pow(2, 10 * offset) * math.sin(phase)
 end
 
 function M.elasticOut(t, a, p)
-    a = a or 1
-    p = p or 0.3
-    if (t == 0) then
-        return 0
-    end
-    if (t == 1) then
-        return 1
-    end
     return 1 - M.elasticIn(1 - t, a, p)
 end
 
 function M.elasticInOut(t, a, p)
-    a = a or 1
-    p = p or 0.45
+    if p == nil then p = 0.45 end
     t = t * 2
     if (t < 1) then
         return M.elasticIn(t, a, p) / 2

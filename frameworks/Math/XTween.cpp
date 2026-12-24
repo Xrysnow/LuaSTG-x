@@ -1,5 +1,6 @@
 ﻿#include "XTween.h"
 #include "XConstant.h"
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -51,25 +52,22 @@ float tween::cubicInOut(float t)
 
 float tween::powIn(float t, float p)
 {
-	p = std::abs(p);
-	return std::pow(t, p);
+	if (!std::isfinite(t) || !std::isfinite(p) || p == 0)
+		return std::numeric_limits<float>::quiet_NaN();
+	return std::pow(t, std::abs(p));
 }
 
 float tween::powOut(float t, float p)
 {
-	p = std::abs(p);
-	t = 1 - t;
-	return 1 - std::pow(t, p);
+	return 1 - tween::powIn(1 - t, p);
 }
 
 float tween::powInOut(float t, float p)
 {
-	p = std::abs(p);
 	t *= 2;
 	if (t < 1)
-		return std::pow(t, p) / 2;
-	t = 2 - t;
-	return 1 - std::pow(t, p) / 2;
+		return tween::powIn(t, p) / 2;
+	return 1 - tween::powIn(2 - t, p) / 2;
 }
 
 float tween::sineIn(float t)
@@ -138,28 +136,19 @@ float tween::circInOut(float t)
 
 float tween::elasticIn(float t, float a, float p)
 {
-	if (t == 0)
-		return 0;
-	float s;
-	if (a < 1)
-	{
-		a = 1;
-		s = p / 4;
-	}
-	else
-	{
-		s = p / (float)pix2 * std::asin(1 / a);
-	}
-	t = t - 1;
-	return -(a * (float)std::pow(2, 10 * t) * std::sin((t - s) * (float)pix2 / p));
+	if (!std::isfinite(t) || !std::isfinite(a) || !std::isfinite(p) || p <= 0)
+		return std::numeric_limits<float>::quiet_NaN();
+	if (t == 0 || t == 1)
+		return t;
+	const double amplitude = std::max(1.f, a);
+	const double offset = double(t) - 1;
+	// Reduce before division so even a tiny positive period has a finite phase.
+	const double phase = std::fmod(offset, double(p)) / p * pix2 - std::asin(1 / amplitude);
+	return float(-amplitude * std::exp2(10 * offset) * std::sin(phase));
 }
 
 float tween::elasticOut(float t, float a, float p)
 {
-	if (t == 0)
-		return 0;
-	if (t == 1)
-		return 1;
 	return 1 - tween::elasticIn(1 - t, a, p);
 }
 
@@ -223,6 +212,26 @@ float tween::bounceInOut(float t)
 	return 1 - tween::bounceIn(t) / 2;
 }
 
+namespace
+{
+	template<typename Curve>
+	void sampleChecked(float v0, float v1, size_t n, float* out, Curve curve)
+	{
+		if (!out || n < 2)return;
+		if (!std::isfinite(v0) || !std::isfinite(v1))
+		{
+			std::fill_n(out, n, std::numeric_limits<float>::quiet_NaN());
+			return;
+		}
+		const double delta = double(v1) - v0;
+		for (size_t i = 0; i < n; ++i)
+		{
+			const auto weight = curve(float(i) / (n - 1));
+			out[i] = weight == 1.f ? v1 : float(weight * delta + v0);
+		}
+	}
+}
+
 #define TWEEN(F, ...)\
 	if(!out || n < 2) return;\
 	const auto d = v1 - v0;\
@@ -253,13 +262,13 @@ void tween::cubicInOut(float v0, float v1, size_t n, float* out) {
 	TWEEN(cubicInOut);
 }
 void tween::powIn(float v0, float v1, size_t n, float* out, float p) {
-	TWEEN(powIn, p);
+	sampleChecked(v0, v1, n, out, [p](float t) { return tween::powIn(t, p); });
 }
 void tween::powOut(float v0, float v1, size_t n, float* out, float p) {
-	TWEEN(powOut, p);
+	sampleChecked(v0, v1, n, out, [p](float t) { return tween::powOut(t, p); });
 }
 void tween::powInOut(float v0, float v1, size_t n, float* out, float p) {
-	TWEEN(powInOut, p);
+	sampleChecked(v0, v1, n, out, [p](float t) { return tween::powInOut(t, p); });
 }
 void tween::sineIn(float v0, float v1, size_t n, float* out) {
 	TWEEN(sineIn);
@@ -289,13 +298,13 @@ void tween::circInOut(float v0, float v1, size_t n, float* out) {
 	TWEEN(circInOut);
 }
 void tween::elasticIn(float v0, float v1, size_t n, float* out, float a, float p) {
-	TWEEN(elasticIn, a, p);
+	sampleChecked(v0, v1, n, out, [a, p](float t) { return tween::elasticIn(t, a, p); });
 }
 void tween::elasticOut(float v0, float v1, size_t n, float* out, float a, float p) {
-	TWEEN(elasticOut, a, p);
+	sampleChecked(v0, v1, n, out, [a, p](float t) { return tween::elasticOut(t, a, p); });
 }
 void tween::elasticInOut(float v0, float v1, size_t n, float* out, float a, float p) {
-	TWEEN(elasticInOut, a, p);
+	sampleChecked(v0, v1, n, out, [a, p](float t) { return tween::elasticInOut(t, a, p); });
 }
 void tween::backIn(float v0, float v1, size_t n, float* out, float s) {
 	TWEEN(backIn, s);
