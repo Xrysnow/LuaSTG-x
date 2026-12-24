@@ -334,12 +334,12 @@ function M.OBB_Ellipse(p0, halfW, halfH, rot0, p1, a, b, rot1)
     local e01 = vec2(-tSin0, tCos0)
     local e11 = vec2(-tSin1, tCos1)
     local f = e11 * (a / b - 1)
-    local p0_ = p0 + distance.line_signed(p0, p1, e11) * f
+    local p0_ = p0 + f * distance.line_signed(p0, p1, e11)
     local tmp = e00 * halfW + p0
     local vDiag0 = tmp + e01 * halfH
     local vDiag1 = tmp - e01 * halfH
-    local vDiag0_ = vDiag0 + distance.line_signed(vDiag0, p1, e11) * f
-    local vDiag1_ = vDiag1 + distance.line_signed(vDiag1, p1, e11) * f
+    local vDiag0_ = vDiag0 + f * distance.line_signed(vDiag0, p1, e11)
+    local vDiag1_ = vDiag1 + f * distance.line_signed(vDiag1, p1, e11)
     local halfDiag0_ = vDiag0_ - p0_
     local halfDiag1_ = vDiag1_ - p0_
     local d = distance.parallelogram(p1, p0_, halfDiag0_, halfDiag1_)

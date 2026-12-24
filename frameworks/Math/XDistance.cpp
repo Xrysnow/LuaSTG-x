@@ -5,6 +5,17 @@
 using namespace cc;
 using namespace xmath;
 
+namespace
+{
+	// Only non-degenerate edges reach this path. Squaring in double keeps
+	// a long or very short float edge from normalizing to a zero direction.
+	float edgeLineDistance(const Vec2& p, const Vec2& start, const Vec2& edge)
+	{
+		const auto invLength = 1.0 / std::sqrt(double(edge.x) * edge.x + double(edge.y) * edge.y);
+		return distance::Point_Line(p, start, float(edge.x * invLength), float(edge.y * invLength));
+	}
+}
+
 float distance::Point_Triangle(const Vec2& p,
 	const Vec2& A, const Vec2& B, const Vec2& C)
 {
@@ -32,20 +43,11 @@ float distance::Point_Triangle(const Vec2& p,
 	if (nC2A && nC2B)
 		return CX.length();
 	if (!nA2B && !nB2A && AC.cross(AB)*AB.cross(AX) > 0)
-	{
-		const auto e = AB.getNormalized();
-		return Point_Line(p, A, e.x, e.y);
-	}
+		return edgeLineDistance(p, A, AB);
 	if (!nC2B && !nB2C && AB.cross(BC)*BC.cross(BX) < 0)
-	{
-		const auto e = BC.getNormalized();
-		return Point_Line(p, B, e.x, e.y);
-	}
+		return edgeLineDistance(p, B, BC);
 	if (!nC2A && !nA2C && BC.cross(AC)*AC.cross(CX) < 0)
-	{
-		const auto e = AC.getNormalized();
-		return Point_Line(p, C, e.x, e.y);
-	}
+		return edgeLineDistance(p, C, AC);
 	return 0.f;
 }
 
@@ -225,25 +227,13 @@ float distance::Point_Parallelogram(const Vec2& p0,
 		return DX.length();
 
 	if (!nA2B && !nB2A && AB.cross(A)*AB.cross(AX) > 0.f)
-	{
-		const auto e = AB.getNormalized();
-		return Point_Line(p, A, e.x, e.y);
-	}
+		return edgeLineDistance(p, A, AB);
 	if (!nC2D && !nD2C && AB.cross(A)*AB.cross(CX) < 0.f)
-	{
-		const auto e = AB.getNormalized();
-		return Point_Line(p, -A, e.x, e.y);
-	}
+		return edgeLineDistance(p, -A, AB);
 	if (!nA2D && !nD2A && AD.cross(A)*AD.cross(AX) > 0.f)
-	{
-		const auto e = AD.getNormalized();
-		return Point_Line(p, A, e.x, e.y);
-	}
+		return edgeLineDistance(p, A, AD);
 	if (!nC2B && !nB2C && AD.cross(A)*AD.cross(BX) < 0.f)
-	{
-		const auto e = AD.getNormalized();
-		return Point_Line(p, B, e.x, e.y);
-	}
+		return edgeLineDistance(p, B, AD);
 	return 0.f;
 }
 

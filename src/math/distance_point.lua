@@ -22,19 +22,23 @@ function M.point(p0, p1)
     return math.sqrt(M.point_squared(p0, p1))
 end
 
----
+--- Signed perpendicular distance, positive on the side pointed to by e.
+--- Normalize the normal before calling. A zero or non-finite normal returns NaN.
 ---@param p0 vec2_table
 ---@param p1 vec2_table a point on the line
----@param e vec2_table normal vector of the line
+---@param e vec2_table unit normal, e.g. (sin(theta), -cos(theta)) for direction theta
 ---@return number
 function M.line_signed(p0, p1, e)
+    if (e.x == 0 and e.y == 0) or math.abs(e.x) == math.huge or math.abs(e.y) == math.huge then
+        return 0 / 0
+    end
     return e.x * (p0.x - p1.x) + e.y * (p0.y - p1.y)
 end
 
----
+--- Absolute perpendicular distance. Same normal requirements as line_signed.
 ---@param p0 vec2_table
 ---@param p1 vec2_table a point on the line
----@param e vec2_table normal vector of the line
+---@param e vec2_table unit normal of the line
 ---@return number
 function M.line(p0, p1, e)
     return math.abs(M.line_signed(p0, p1, e))
@@ -81,6 +85,14 @@ function M.obb(p0, p1, halfW, halfH, rot)
     return math.sqrt(M.obb_squared(p0, p1, halfW, halfH, rot))
 end
 
+-- Non-degenerate polygon edges only. Scale before squaring to avoid overflow.
+local function edgeNormal(edge)
+    local scale = math.max(math.abs(edge.x), math.abs(edge.y))
+    local x, y = edge.x / scale, edge.y / scale
+    local length = math.sqrt(x * x + y * y)
+    return vec2(y / length, -x / length)
+end
+
 ---
 ---@param p0 vec2_table
 ---@param pA vec2_table
@@ -114,16 +126,13 @@ function M.triangle(p0, pA, pB, pC)
         return CX:length()
     end
     if (not nA2B and not nB2A and AC:cross(AB) * AB:cross(AX) > 0) then
-        local e = AB:getNormalized()
-        return M.line(p, A, e)
+        return M.line(p, A, edgeNormal(AB))
     end
     if (not nC2B and not nB2C and AB:cross(BC) * BC:cross(BX) < 0) then
-        local e = BC:getNormalized()
-        return M.line(p, B, e)
+        return M.line(p, B, edgeNormal(BC))
     end
     if (not nC2A and not nA2C and BC:cross(AC) * AC:cross(CX) < 0) then
-        local e = AC:getNormalized()
-        return M.line(p, C, e)
+        return M.line(p, C, edgeNormal(AC))
     end
     return 0
 end
@@ -181,20 +190,16 @@ function M.parallelogram(p0, p1, pA, pB)
         return DX:length()
     end
     if (not nA2B and not nB2A and AB:cross(A) * AB:cross(AX) > 0) then
-        local e = AB:getNormalized()
-        return M.line(p, A, e)
+        return M.line(p, A, edgeNormal(AB))
     end
     if (not nC2D and not nD2C and AB:cross(A) * AB:cross(CX) < 0) then
-        local e = AB:getNormalized()
-        return M.line(p, -A, e)
+        return M.line(p, -A, edgeNormal(AB))
     end
     if (not nA2D and not nD2A and AD:cross(A) * AD:cross(AX) > 0) then
-        local e = AD:getNormalized()
-        return M.line(p, A, e)
+        return M.line(p, A, edgeNormal(AD))
     end
     if (not nC2B and not nB2C and AD:cross(A) * AD:cross(BX) < 0) then
-        local e = AD:getNormalized()
-        return M.line(p, B, e)
+        return M.line(p, B, edgeNormal(AD))
     end
     return 0
 end

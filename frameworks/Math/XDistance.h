@@ -1,5 +1,7 @@
 ﻿#pragma once
 #include "math/Vec2.h"
+#include <cmath>
+#include <limits>
 
 namespace xmath
 {
@@ -15,7 +17,9 @@ namespace xmath
 		{
 			return std::hypot(p0.x - p1.x, p0.y - p1.y);
 		}
-		/**
+		/** Signed perpendicular distance, positive to the right of the directed line.
+		 * The unit direction (cos, sin) gives the unit normal (sin, -cos).
+		 * Normalize before calling. Zero or non-finite directions return NaN.
 		 * \param p0 the point
 		 * \param p1 a point on the line
 		 * \param aCos cos(line angle)
@@ -23,24 +27,28 @@ namespace xmath
 		 */
 		inline float Point_Line_signed(const cc::Vec2& p0, const cc::Vec2& p1, float aCos, float aSin)
 		{
+			if ((aCos == 0.f && aSin == 0.f) || !std::isfinite(aCos) || !std::isfinite(aSin))
+				return std::numeric_limits<float>::quiet_NaN();
 			return aSin * (p0.x - p1.x) - aCos * (p0.y - p1.y);
 		}
-		/**
+		/** Signed perpendicular distance, positive on the side pointed to by e.
+		 * Normalize before calling. Zero or non-finite normals return NaN.
 		 * \param p0 the point
 		 * \param p1 a point on the line
-		 * \param e normal vector of the line
-		 * \return if >0, p0 and e are on the same side of the line
+		 * \param e unit normal of the line
 		 */
 		inline float Point_Line_signed(const cc::Vec2& p0, const cc::Vec2& p1, const cc::Vec2& e)
 		{
-			return e.x * (p0.x - p1.x) + e.y * (p0.y - p1.y);
+			return Point_Line_signed(p0, p1, -e.y, e.x);
 		}
 
+		// Absolute perpendicular distance with the same unit direction requirement.
 		inline float Point_Line(const cc::Vec2& p0, const cc::Vec2& p1, float aCos, float aSin)
 		{
 			return std::abs(Point_Line_signed(p0, p1, aCos, aSin));
 		}
 
+		// Absolute perpendicular distance with the same unit normal requirement.
 		inline float Point_Line(const cc::Vec2& p0, const cc::Vec2& p1, const cc::Vec2& e)
 		{
 			return std::abs(Point_Line_signed(p0, p1, e));
