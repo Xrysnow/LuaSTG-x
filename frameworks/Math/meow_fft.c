@@ -19,6 +19,7 @@
 // -----------------------------------------------------------------------------
 
 #include <math.h>
+#include <limits.h>
 #include <stdint.h>
 
 typedef const Meow_FFT_Complex Complex;
@@ -61,7 +62,7 @@ typedef struct Meow_Stage_Info
 {
 	unsigned is_slow;
 	unsigned stage_count;
-	unsigned w_count;
+	uint64_t w_count;
 }
 Meow_Stage_Info;
 
@@ -161,7 +162,7 @@ Meow_Stage_Info meow_calculate_stages(unsigned n, Meow_FFT_Workset* workset)
 {
 	unsigned is_slow = 0u;
 	unsigned stage = 0u;
-	unsigned w_count = 0u;
+	uint64_t w_count = 0;
 
 	while (n > 1)
 	{
@@ -177,7 +178,7 @@ Meow_Stage_Info meow_calculate_stages(unsigned n, Meow_FFT_Workset* workset)
 
 			if (!(n % i))
 			{
-				w_count += ((i - 1) * (n - 1));
+				w_count += (uint64_t)(i - 1) * (n - 1);
 				break;
 			}
 		}
@@ -187,13 +188,15 @@ Meow_Stage_Info meow_calculate_stages(unsigned n, Meow_FFT_Workset* workset)
 		{
 			is_slow = 1;
 			i = 7;
-			for (; i <= n; i++)
+			for (; i <= n / i; i++)
 			{
 				if (!(n % i))
 				{
 					break;
 				}
 			}
+			if (i > n / i)
+				i = n;
 		}
 
 		n /= i;
@@ -226,32 +229,37 @@ size_t meow_fft_generate_workset(int N, Meow_FFT_Workset* workset)
 	}
 
 	Meow_Stage_Info info = meow_calculate_stages(N, NULL);
+	// Stage offsets are unsigned even when the allocation size is 64-bit.
+	if (info.w_count > UINT_MAX)
+		return SIZE_MAX;
 
 	const size_t size_workset = sizeof(Meow_FFT_Workset);
 	const size_t size_radix = info.stage_count * sizeof(int);
 	const size_t size_remainder = info.stage_count * sizeof(int);
 	const size_t size_offsets = info.stage_count * sizeof(int);
 
-	const size_t size_twiddles_ordered =
+	const uint64_t size_twiddles_ordered =
 		info.w_count * sizeof(Meow_FFT_Complex);
 
-	const size_t size_twiddles =
-		N * sizeof(Meow_FFT_Complex) * info.is_slow;
+	const uint64_t size_twiddles =
+		(uint64_t)N * sizeof(Meow_FFT_Complex) * info.is_slow;
 
-	const size_t size_total =
+	const uint64_t size_total =
 		size_workset
 		+ size_twiddles
 		+ size_radix
 		+ size_remainder
 		+ size_offsets
 		+ size_twiddles_ordered;
+	if (size_total > SIZE_MAX)
+		return SIZE_MAX;
 
 	if (workset)
 	{
 		uint8_t* data = (uint8_t*)(workset);
 
 		uint8_t* data_wn = data + size_workset;
-		uint8_t* data_radix = data_wn + size_twiddles;
+		uint8_t* data_radix = data_wn + (size_t)size_twiddles;
 		uint8_t* data_remainder = data_radix + size_radix;
 		uint8_t* data_offsets = data_remainder + size_offsets;
 		uint8_t* data_wn_ordered = data_offsets + size_remainder;
@@ -283,7 +291,7 @@ size_t meow_fft_generate_workset(int N, Meow_FFT_Workset* workset)
 		);
 	}
 
-	return size_total;
+	return (size_t)size_total;
 }
 
 size_t meow_fft_generate_workset_real
@@ -302,8 +310,10 @@ size_t meow_fft_generate_workset_real
 	const unsigned N_4 = N / 4;
 
 	const size_t size_workset = sizeof(Meow_FFT_Workset_Real);
-	const size_t size_w_2n = (N_4 + 1) * sizeof(Meow_FFT_Complex);
+	const uint64_t size_w_2n = (uint64_t)(N_4 + 1) * sizeof(Meow_FFT_Complex);
 	const size_t size_half = meow_fft_generate_workset(N_2, NULL);
+	if (size_half == SIZE_MAX || size_workset + size_w_2n > SIZE_MAX - size_half)
+		return SIZE_MAX;
 
 	if (workset)
 	{
@@ -317,7 +327,7 @@ size_t meow_fft_generate_workset_real
 		meow_make_twiddles(N, N_4 + 1, workset->w_2n);
 	}
 
-	return size_workset + size_w_2n + size_half;
+	return (size_t)(size_workset + size_w_2n + size_half);
 }
 
 // -----------------------------------------------------------------------------
@@ -453,13 +463,9 @@ void meow_dft_n_dit
 	, unsigned                radix
 	, unsigned                N
 	, unsigned                reverse
+	, Meow_FFT_Complex* scratch
 )
 {
-	// Can I do something with the knowledge that n is always odd?
-
-	//Meow_FFT_Complex scratch[radix];
-	Meow_FFT_Complex* scratch = (Meow_FFT_Complex*)malloc(radix * sizeof(Meow_FFT_Complex));
-
 	for (unsigned butterfly = 0; butterfly < count; ++butterfly)
 	{
 		for (unsigned i = 0; i < radix; i++)
@@ -479,7 +485,7 @@ void meow_dft_n_dit
 
 			for (unsigned j = 1; j < radix; ++j)
 			{
-				const unsigned wi = (j * w_multiplier * index_out) % N;
+				const unsigned wi = (unsigned)(((uint64_t)j * w_multiplier * index_out) % N);
 				Complex        w = w_n[wi];
 				Complex        in = scratch[j];
 
@@ -517,8 +523,6 @@ void meow_dft_n_dit
 			out[index_out].j = sum_j;
 		}
 	}
-
-	free(scratch);
 }
 
 // -----------------------------------------------------------------------------
@@ -1866,6 +1870,7 @@ void meow_recursive_fft_mixed_meow_radix_dit
 	, Complex* in
 	, Meow_FFT_Complex* out
 	, unsigned                w_mul
+	, Meow_FFT_Complex* scratch
 )
 {
 	const unsigned radix = fft->stages.radix[stage];
@@ -1895,6 +1900,7 @@ void meow_recursive_fft_mixed_meow_radix_dit
 				, &in[w_mul * i]
 				, &out[count * i]
 				, new_w_multiplier
+				, scratch
 			);
 		}
 	}
@@ -1907,7 +1913,7 @@ void meow_recursive_fft_mixed_meow_radix_dit
 	case  5: meow_radix_5_dit(w_sequential, out, count); break;
 	case  8: meow_radix_8_dit(w_sequential, out, count); break;
 
-	default: meow_dft_n_dit(w, out, count, w_mul, radix, fft->N, 0); break;
+	default: meow_dft_n_dit(w, out, count, w_mul, radix, fft->N, 0, scratch); break;
 	}
 }
 
@@ -1918,6 +1924,7 @@ void meow_recursive_fft_mixed_meow_radix_dit_i
 	, Complex* in
 	, Meow_FFT_Complex* out
 	, unsigned                w_mul
+	, Meow_FFT_Complex* scratch
 )
 {
 	const unsigned radix = fft->stages.radix[stage];
@@ -1947,6 +1954,7 @@ void meow_recursive_fft_mixed_meow_radix_dit_i
 				, &in[w_mul * i]
 				, &out[count * i]
 				, new_w_multiplier
+				, scratch
 			);
 		}
 	}
@@ -1959,7 +1967,7 @@ void meow_recursive_fft_mixed_meow_radix_dit_i
 	case  5: meow_radix_5_dit_i(w_sequential, out, count); break;
 	case  8: meow_radix_8_dit_i(w_sequential, out, count); break;
 
-	default: meow_dft_n_dit(w, out, count, w_mul, radix, fft->N, 1); break;
+	default: meow_dft_n_dit(w, out, count, w_mul, radix, fft->N, 1, scratch); break;
 	}
 }
 
@@ -2089,7 +2097,35 @@ void meow_mixer_i
 
 // -----------------------------------------------------------------------------
 
-void meow_fft_real
+// A generic DFT stage needs a temporary array. Reserve it once before
+// touching the output. Recursive stages run serially and can share it.
+static int meow_transform(const Meow_FFT_Workset* fft, Complex* in, Meow_FFT_Complex* out, unsigned reverse)
+{
+	Meow_FFT_Complex* scratch = NULL;
+	if (fft->wn)
+	{
+		unsigned largest = 0;
+		for (unsigned i = 0; i < fft->stages.count; ++i)
+		{
+			const unsigned radix = fft->stages.radix[i];
+			if (!meow_is_codelet(radix) && radix > largest)
+				largest = radix;
+		}
+		// The workset already contains fft->N complex twiddles, so this size fits.
+		scratch = (Meow_FFT_Complex*)malloc(largest * sizeof(Meow_FFT_Complex));
+		if (!scratch)
+			return 0;
+	}
+	if (reverse)
+		meow_recursive_fft_mixed_meow_radix_dit_i(fft, 0, in, out, 1, scratch);
+	else
+		meow_recursive_fft_mixed_meow_radix_dit(fft, 0, in, out, 1, scratch);
+	if (scratch)
+		free(scratch);
+	return 1;
+}
+
+int meow_fft_try_real
 (
 	const Meow_FFT_Workset_Real* fft
 	, const float* in
@@ -2102,14 +2138,8 @@ void meow_fft_real
 	const unsigned N_2 = fft->half.N;
 	Complex* magic = fft->w_2n;
 
-	meow_recursive_fft_mixed_meow_radix_dit
-	(
-		&fft->half
-		, 0
-		, (Complex*)(in)
-		, out
-		, 1
-	);
+	if (!meow_transform(&fft->half, (Complex*)in, out, 0))
+		return 0;
 
 	Complex z0 = out[0];
 
@@ -2119,6 +2149,17 @@ void meow_fft_real
 	// to keep the array size N/2
 
 	meow_mixer(N_2, magic, out, out);
+	return 1;
+}
+
+void meow_fft_real
+(
+	const Meow_FFT_Workset_Real* fft
+	, const float* in
+	, Meow_FFT_Complex* out
+)
+{
+	meow_fft_try_real(fft, in, out);
 }
 
 void meow_fft_real_i
@@ -2137,14 +2178,7 @@ void meow_fft_real_i
 
 	meow_mixer_i(N_2, magic, in, temp);
 
-	meow_recursive_fft_mixed_meow_radix_dit_i
-	(
-		&ifft->half
-		, 0
-		, temp
-		, (Meow_FFT_Complex*)(out)
-		, 1
-	);
+	meow_transform(&ifft->half, temp, (Meow_FFT_Complex*)out, 1);
 }
 
 void meow_fft
@@ -2154,14 +2188,7 @@ void meow_fft
 	, Meow_FFT_Complex* out
 )
 {
-	meow_recursive_fft_mixed_meow_radix_dit
-	(
-		data
-		, 0
-		, in
-		, out
-		, 1
-	);
+	meow_transform(data, in, out, 0);
 }
 
 void meow_fft_i
@@ -2171,13 +2198,6 @@ void meow_fft_i
 	, Meow_FFT_Complex* out
 )
 {
-	meow_recursive_fft_mixed_meow_radix_dit_i
-	(
-		data
-		, 0
-		, in
-		, out
-		, 1
-	);
+	meow_transform(data, in, out, 1);
 }
 

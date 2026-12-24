@@ -1,8 +1,10 @@
 #include "XFFT.h"
 #include "meow_fft.h"
 #include "XConstant.h"
+#include <climits>
+#include <cstdint>
 
-#define CHECK_N if (N == 0)return; else if (N == 1) { window[0] = 1.f; return; }
+#define CHECK_N if (!window || N == 0 || N > SIZE_MAX / sizeof(float)) return; else if (N == 1) { window[0] = 1.f; return; }
 
 constexpr float HammingParam = 25.0 / 46;
 static float BlackmanParam[] = { 0.42, 0.50, 0.08 };
@@ -47,32 +49,59 @@ void xmath::fft::getParzenWindow(size_t N, float* window)
 	}
 }
 
-void xmath::fft::getGeneralCosineWindow(size_t N, float* window, size_t Nparam, float* param)
+static bool fillCosine(size_t N, float* window, size_t Nparam, const float* param)
 {
-	CHECK_N;
+	if (!param || !Nparam || Nparam > SIZE_MAX / sizeof(float))
+		return false;
+	for (size_t j = 0; j < Nparam; ++j)
+		if (!std::isfinite(param[j]))
+			return false;
 	const auto N1 = N - 1;
 	for (size_t i = 0; i < N; ++i)
 	{
 		window[i] = param[0];
 		for (size_t j = 1; j < Nparam; ++j)
-			window[i] += param[j] * std::cos((float(pix2)*i / N1 - float(pi))*j);
+			window[i] += param[j] * std::cos((float(xmath::pix2)*i / N1 - float(xmath::pi))*j);
 	}
+	return true;
+}
+
+static bool fillHamming(size_t N, float* window, float alpha)
+{
+	if (!std::isfinite(alpha))
+		return false;
+	const auto N1 = N - 1;
+	for (size_t i = 0; i < N; ++i)
+		window[i] = alpha - (1 - alpha)*std::cos(float(xmath::pix2)*i / N1);
+	return true;
+}
+
+static bool fillGaussian(size_t N, float* window, float p, float sigma)
+{
+	if (!std::isfinite(p) || !std::isfinite(sigma) || p <= 0 || sigma <= 0)
+		return false;
+	const auto mid = float(N - 1) / 2;
+	for (size_t i = 0; i < N; ++i)
+		window[i] = std::exp(-0.5f * std::pow(std::abs((i - mid) / sigma), p * 2));
+	return true;
+}
+
+void xmath::fft::getGeneralCosineWindow(size_t N, float* window, size_t Nparam, float* param)
+{
+	CHECK_N;
+	fillCosine(N, window, Nparam, param);
 }
 
 void xmath::fft::getGeneralHammingWindow(size_t N, float* window, float alpha)
 {
 	CHECK_N;
-	const auto N1 = N - 1;
-	for (size_t i = 0; i < N; ++i)
-		window[i] = alpha - (1 - alpha)*std::cos(float(pix2)*i / N1);
+	fillHamming(N, window, alpha);
 }
 
 void xmath::fft::getGeneralGaussianWindow(size_t N, float* window, float p, float sigma)
 {
 	CHECK_N;
-	const auto mid = float(N - 1) / 2;
-	for (size_t i = 0; i < N; ++i)
-		window[i] = std::exp(-0.5f * std::pow(std::abs((i - mid) / sigma), p * 2));
+	fillGaussian(N, window, p, sigma);
 }
 
 void xmath::fft::getHannWindow(size_t N, float* window)
@@ -112,49 +141,88 @@ void xmath::fft::getGaussianWindow(size_t N, float* window, float sigma)
 
 void xmath::fft::getWindow(size_t N, float* window, WindowType type, size_t Nparam, float* param)
 {
+	tryGetWindow(N, window, N, type, Nparam, param);
+}
+
+bool xmath::fft::tryGetWindow(size_t N, float* window, size_t windowCount, WindowType type,
+	size_t Nparam, const float* param)
+{
+	if (type < WindowType::Triangular || type >= WindowType::WindowTypeNum ||
+		N > windowCount || N > SIZE_MAX / sizeof(float) || (N && !window))
+		return false;
+	if (N == 0)
+		return true;
+	if (N == 1)
+	{
+		window[0] = 1.f;
+		return true;
+	}
+	switch (type) {
+	case WindowType::GeneralCosine: return fillCosine(N, window, Nparam, param);
+	case WindowType::GeneralHamming: return param && Nparam == 1 && fillHamming(N, window, param[0]);
+	case WindowType::GeneralGaussian: return param && Nparam == 2 && fillGaussian(N, window, param[0], param[1]);
+	case WindowType::Gaussian: return param && Nparam == 1 && fillGaussian(N, window, 1.f, param[0]);
+	default: break;
+	}
+	if (Nparam != 0)
+		return false;
 	switch (type) {
 	case WindowType::Triangular: getTriangularWindow(N, window); break;
 	case WindowType::Bartlett: getBartlettWindow(N, window); break;
 	case WindowType::Parzen: getParzenWindow(N, window); break;
-	case WindowType::GeneralCosine: getGeneralCosineWindow(N, window, Nparam, param); break;
-	case WindowType::GeneralHamming: if(param&&Nparam == 1)getGeneralHammingWindow(N, window, param[0]); break;
-	case WindowType::GeneralGaussian: if (param&&Nparam == 2)getGeneralGaussianWindow(N, window, param[0], param[1]); break;
 	case WindowType::Hann: getHannWindow(N, window); break;
 	case WindowType::Hamming: getHammingWindow(N, window); break;
 	case WindowType::Blackman: getBlackmanWindow(N, window); break;
 	case WindowType::Nuttall: getNuttallWindow(N, window); break;
 	case WindowType::BlackmanHarris: getBlackmanHarrisWindow(N, window); break;
 	case WindowType::Flattop: getFlattopWindow(N, window); break;
-	case WindowType::Gaussian: if (param&&Nparam == 1)getGaussianWindow(N, window, param[0]); break;
-	default: ;
+	default: return false;
 	}
+	return true;
 }
 
 size_t xmath::fft::getNeededWorksetSize(size_t N)
 {
-	return meow_fft_generate_workset_real(N, nullptr);
+	if (N > INT_MAX || N > SIZE_MAX / (2 * sizeof(float)))
+		return size_t(-1);
+	return meow_fft_generate_workset_real(static_cast<int>(N), nullptr);
 }
 
 void xmath::fft::fft(size_t N, void* workset, float* in, float* outComplex)
 {
-	meow_fft_generate_workset_real(N, (Meow_FFT_Workset_Real*)workset);
-	meow_fft_real((Meow_FFT_Workset_Real*)workset, in, (Meow_FFT_Complex*)outComplex);
+	fft(N, workset, in, outComplex, nullptr);
 }
 
 void xmath::fft::fft(size_t N, void* workset, float* in, float* outComplex, float* outNorm)
 {
-	const auto out = (Meow_FFT_Complex*)outComplex;
-	meow_fft_generate_workset_real(N, (Meow_FFT_Workset_Real*)workset);
-	meow_fft_real((Meow_FFT_Workset_Real*)workset, in, out);
+	tryFFT(N, workset, SIZE_MAX, in, N, outComplex, SIZE_MAX, outNorm, outNorm ? N / 2 : 0);
+}
+
+bool xmath::fft::tryFFT(size_t N, void* workset, size_t worksetBytes, const float* in, size_t inputCount,
+	float* outComplex, size_t complexCount, float* outNorm, size_t normCount)
+{
+	if (!workset || !in || !outComplex || inputCount < N || complexCount / 2 < N ||
+		(outNorm ? normCount < N / 2 : normCount != 0) ||
+		reinterpret_cast<uintptr_t>(workset) % alignof(void*) != 0)
+		return false;
+	const auto bytes = getNeededWorksetSize(N);
+	if (bytes == size_t(-1) || bytes > worksetBytes)
+		return false;
+	auto* plan = static_cast<Meow_FFT_Workset_Real*>(workset);
+	if (meow_fft_generate_workset_real(static_cast<int>(N), plan) != bytes)
+		return false;
+	auto* out = reinterpret_cast<Meow_FFT_Complex*>(outComplex);
+	if (!meow_fft_try_real(plan, in, out))
+		return false;
 	if (outNorm)
 	{
-		const int halfN = N / 2;
 		outNorm[0] = std::abs(out[0].r) / N;
-		for (auto i = 1; i < halfN; ++i)
+		for (size_t i = 1; i < N / 2; ++i)
 		{
 			const float r = out[i].r;
 			const float j = out[i].j;
 			outNorm[i] = sqrt(r * r + j * j) / N;
 		}
 	}
+	return true;
 }

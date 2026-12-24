@@ -62,6 +62,14 @@ extern "C" {
 	// out[0].r == out[0].r, out[0].j = out[N/2].r
 
 
+	// Returns zero without writing out if temporary storage cannot be allocated.
+	int meow_fft_try_real
+	(
+		const struct Meow_FFT_Workset_Real* workset
+		, const float*                        in
+		, Meow_FFT_Complex*                   out
+	);
+
 	void meow_fft_real
 	(
 		const struct Meow_FFT_Workset_Real* workset
