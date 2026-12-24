@@ -85,7 +85,7 @@ func[TOBB][TTriangle] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
     return intersect.OBB_Triangle(p0, a0, b0, rot0, A1, B1, C1)
 end
 func[TOBB][TPoint] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
-    return intersect.Point_OBB(p1, p0, a0, b0, rot0)
+    return intersect.OBB_Circle(p0, a0, b0, rot0, p1, 0)
 end
 
 func[TEllipse][TCircle] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
@@ -105,7 +105,7 @@ func[TEllipse][TTriangle] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
     return intersect.Ellipse_Triangle(p0, a0, b0, rot0, A1, B1, C1)
 end
 func[TEllipse][TPoint] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
-    return intersect.Point_Ellipse(p1, p0, a0, b0, rot0)
+    return intersect.Circle_Ellipse(p1, 0, p0, a0, b0, rot0)
 end
 
 func[TDiamond][TCircle] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
@@ -125,7 +125,7 @@ func[TDiamond][TTriangle] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
     return intersect.Diamond_Triangle(p0, a0, b0, rot0, A1, B1, C1)
 end
 func[TDiamond][TPoint] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
-    return intersect.Point_Diamond(p1, p0, a0, b0, rot0)
+    return intersect.Circle_Diamond(p1, 0, p0, a0, b0, rot0)
 end
 
 func[TTriangle][TCircle] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
@@ -151,35 +151,37 @@ func[TTriangle][TTriangle] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
 end
 func[TTriangle][TPoint] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
     local A0, B0, C0 = ToTriangle(p0, a0, b0, rot0)
-    return intersect.Point_Triangle(p1, A0, B0, C0)
+    return intersect.Circle_Triangle(p1, 0, A0, B0, C0)
 end
 
 func[TPoint][TCircle] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
     return intersect.Point_Circle(p0, p1, a1)
 end
 func[TPoint][TOBB] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
-    return intersect.Point_OBB(p0, p1, a1, b1, rot1)
+    return intersect.OBB_Circle(p1, a1, b1, rot1, p0, 0)
 end
 func[TPoint][TEllipse] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
-    return intersect.Point_Ellipse(p0, p1, a1, b1, rot1)
+    return intersect.Circle_Ellipse(p0, 0, p1, a1, b1, rot1)
 end
 func[TPoint][TDiamond] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
-    return intersect.Point_Diamond(p0, p1, a1, b1, rot1)
+    return intersect.Circle_Diamond(p0, 0, p1, a1, b1, rot1)
 end
 func[TPoint][TTriangle] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
     local A1, B1, C1 = ToTriangle(p1, a1, b1, rot1)
-    return intersect.Point_Triangle(p0, A1, B1, C1)
+    return intersect.Circle_Triangle(p0, 0, A1, B1, C1)
 end
 func[TPoint][TPoint] = function(p0, a0, b0, rot0, p1, a1, b1, rot1)
     return p0 == p1
 end
 
-local function to_type(t)
+local function to_type(t, index)
     if type(t) == 'string' then
-        return str_type[t] or 0
-    else
-        return t
+        t = str_type[t]
     end
+    if type(t) ~= 'number' or not type_str[t] then
+        error("bad argument #" .. index .. " to 'check' (invalid collider type)", 3)
+    end
+    return t
 end
 
 ---
@@ -208,7 +210,11 @@ end
 ---@param rot1 number
 ---@param t1 number|string
 function M.check(p0, a0, b0, rot0, t0, p1, a1, b1, rot1, t1)
-    return func[to_type(t0)][to_type(t1)](vec2(p0), a0, b0, rot0, vec2(p1), a1, b1, rot1)
+    local left, right = to_type(t0, 5), to_type(t1, 10)
+    -- Keep a collapsed triangle centered even after translation and rotation.
+    if left == TTriangle and (a0 == 0 or b0 == 0) then left = TOBB end
+    if right == TTriangle and (a1 == 0 or b1 == 0) then right = TOBB end
+    return func[left][right](vec2(p0), a0, b0, rot0, vec2(p1), a1, b1, rot1)
 end
 
 return M

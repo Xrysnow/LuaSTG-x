@@ -10,6 +10,7 @@
 #include "Resource/ResFX.h"
 #include "../../Classes/XBuffer.h"
 #include "lua_conversion/lua_conversion.hpp"
+#include <cmath>
 
 using namespace std;
 using namespace lstg;
@@ -446,10 +447,10 @@ bool lstg::lua::luaval_to_ColliderType(lua_State* L, int lo, XColliderType* outV
 	}
 	else if (type == LUA_TNUMBER)
 	{
-		const auto i = luaL_checkinteger(L, lo);
-		if (i < 0 || i >= (int)XColliderType::ColliderTypeNum)
+		const auto i = lua_tonumber(L, lo);
+		if (!(i >= 0 && i < static_cast<int>(XColliderType::ColliderTypeNum)) || std::trunc(i) != i)
 			return false;
-		*outValue = (XColliderType)i;
+		*outValue = static_cast<XColliderType>(static_cast<int>(i));
 		return true;
 	}
 	return false;

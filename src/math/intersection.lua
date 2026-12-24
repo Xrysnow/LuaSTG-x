@@ -3,6 +3,7 @@
 local M = {}
 local vec2 = require('math.vec2')
 local distance = require('math.distance_point')
+local segment = require('math._segment')
 
 local function SinCos(angle)
     return math.sin(angle), math.cos(angle)
@@ -67,6 +68,9 @@ end
 function M.Point_AABB(p0, p1, halfW, halfH)
     local dx = p0.x - p1.x
     local dy = p0.y - p1.y
+    if halfW == 0 or halfH == 0 then
+        return math.abs(dx) <= halfW and math.abs(dy) <= halfH
+    end
     return -halfW < dx and dx < halfW and -halfH < dy and dy < halfH
 end
 
@@ -78,6 +82,9 @@ end
 ---@param rot number
 ---@return boolean
 function M.Point_OBB(p0, p1, halfW, halfH, rot)
+    if halfW == 0 or halfH == 0 then
+        return segment.centered(p0, p1, segment.half(halfW, halfH, rot)) == 0
+    end
     local p = p0:getRotateAround(p1, -rot)
     return M.Point_AABB(p, p1, halfW, halfH)
 end
@@ -90,6 +97,9 @@ end
 ---@param rot number
 ---@return boolean
 function M.Point_Diamond(p0, p1, a, b, rot)
+    if a == 0 or b == 0 then
+        return segment.centered(p0, p1, segment.half(a, b, rot)) == 0
+    end
     local p = (p0 - p1):getRotated(-rot)
     local x_ = p.x / a
     local y_ = p.y / b
@@ -106,6 +116,9 @@ end
 ---@param rot number
 ---@return boolean
 function M.Point_Ellipse(p0, p1, a, b, rot)
+    if a == 0 or b == 0 then
+        return segment.centered(p0, p1, segment.half(a, b, rot)) == 0
+    end
     if (a == b) then
         return M.Point_Circle(p0, p1, a)
     end
@@ -122,6 +135,9 @@ end
 ---@param C math.vec2
 ---@return boolean
 function M.Point_Triangle(p, A, B, C)
+    if (B - A):cross(C - A) == 0 then
+        return segment.triangleDistance(p, A, B, C) == 0
+    end
     return M.Point_Triangle2(p - B, A - B, C - B)
 end
 
@@ -132,6 +148,9 @@ end
 ---@return boolean
 function M.Point_Triangle2(P, E0, E1)
     local _den = E0.y * E1.x - E0.x * E1.y
+    if _den == 0 then
+        return segment.triangleDistance(P, vec2.zero(), E0, E1) == 0
+    end
     local s = (P.y * E1.x - P.x * E1.y) / _den
     local t = (P.x * E0.y - P.y * E0.x) / _den
     return s > 0 and t > 0 and s + t < 1
@@ -144,6 +163,9 @@ end
 ---@param halfDiagB math.vec2
 ---@return boolean
 function M.Point_Parallelogram(p0, p1, halfDiagA, halfDiagB)
+    if halfDiagA:cross(halfDiagB) == 0 then
+        return segment.centered(p0, p1, segment.longer(halfDiagA, halfDiagB)) == 0
+    end
     local E0 = halfDiagA + halfDiagB
     local E1 = halfDiagA - halfDiagB
     local P = p0 - p1 + halfDiagA
@@ -162,6 +184,9 @@ end
 ---@param r number
 ---@return boolean
 function M.OBB_Circle(p0, halfW, halfH, rot, p1, r)
+    if halfW == 0 or halfH == 0 then
+        return segment.centered(p1, p0, segment.half(halfW, halfH, rot)) <= r
+    end
     local tSin, tCos = SinCos(rot)
     local d = p0 - p1
     local dw = math.max(0, math.abs(tCos * d.x + tSin * d.y) - halfW)
@@ -180,14 +205,19 @@ end
 ---@param rot1 number
 ---@return boolean
 function M.OBB_OBB(p0, halfW0, halfH0, rot0, p1, halfW1, halfH1, rot1)
+    if halfW0 == 0 and halfH0 == 0 then return M.OBB_Circle(p1, halfW1, halfH1, rot1, p0, 0) end
+    if halfW1 == 0 and halfH1 == 0 then return M.OBB_Circle(p0, halfW0, halfH0, rot0, p1, 0) end
     local tSin0, tCos0 = SinCos(rot0)
     local tSin1, tCos1 = SinCos(rot1)
     local e = {
-        { tCos0, tSin0 }, --e00
-        { -tSin0, tCos0 }, --e01
-        { tCos1, tSin1 }, --e10
-        { -tSin1, tCos1 } --e11
+        vec2(tCos0, tSin0), vec2(-tSin0, tCos0),
+        vec2(tCos1, tSin1), vec2(-tSin1, tCos1)
     }
+    if halfW0 == 0 or halfH0 == 0 or halfW1 == 0 or halfH1 == 0 then
+        local w0, h0 = e[1] * halfW0, e[2] * halfH0
+        local w1, h1 = e[3] * halfW1, e[4] * halfH1
+        return M.Parallelogram_Parallelogram(p0, w0 + h0, w0 - h0, p1, w1 + h1, w1 - h1)
+    end
     local projOther = { halfW0, halfH0, halfW1, halfH1 }
     local d = p0 - p1
     for i = 1, 4 do
@@ -227,7 +257,7 @@ function M.OBB_Line(p0, halfW0, halfH0, rot0, p1, rot1)
     local halfProj = math.max(
             math.abs(eProj:dot(halfDiag0)),
             math.abs(eProj:dot(halfDiag1)))
-    local d = distance.line(p0, p1, vec2(tCos1, tSin1))
+    local d = distance.line(p0, p1, eProj)
     return d <= halfProj
 end
 
@@ -241,6 +271,10 @@ end
 ---@param C math.vec2
 ---@return boolean
 function M.OBB_Triangle(p, halfW, halfH, rot, A, B, C)
+    if halfW == 0 or halfH == 0 then
+        local h = segment.half(halfW, halfH, rot)
+        return segment.triangle(p - h, p + h, A, B, C)
+    end
     local tSin, tCos = SinCos(rot)
     local hw = vec2(tCos * halfW, tSin * halfW)
     local hh = vec2(-tSin * halfH, tCos * halfH)
@@ -262,6 +296,8 @@ end
 ---@param rot1 number
 ---@return boolean
 function M.OBB_Diamond(p0, halfW, halfH, rot0, p1, a, b, rot1)
+    if a == 0 or b == 0 then return M.OBB_OBB(p0, halfW, halfH, rot0, p1, a, b, rot1) end
+    if halfW == 0 and halfH == 0 then return M.Circle_Diamond(p0, 0, p1, a, b, rot1) end
     local tSin0, tCos0 = SinCos(rot0)
     local tSin1, tCos1 = SinCos(rot1)
     local hw = vec2(tCos0 * halfW, tSin0 * halfW)
@@ -282,6 +318,13 @@ end
 ---@param rot1 number
 ---@return boolean
 function M.OBB_Ellipse(p0, halfW, halfH, rot0, p1, a, b, rot1)
+    if a == 0 or b == 0 then
+        return M.OBB_OBB(p0, halfW, halfH, rot0, p1, a, b, rot1)
+    end
+    if halfW == 0 or halfH == 0 then
+        local h = segment.half(halfW, halfH, rot0)
+        return segment.ellipse(p0 - h, p0 + h, p1, a, b, rot1)
+    end
     if (a == b) then
         return M.OBB_Circle(p0, halfW, halfH, rot0, p1, a)
     end
@@ -312,6 +355,9 @@ end
 ---@param rot number
 ---@return boolean
 function M.Circle_Ellipse(p0, r, p1, a, b, rot)
+    if r == 0 and a > 0 and b > 0 then
+        return segment.ellipse(p0, p0, p1, a, b, rot)
+    end
     return distance.ellipse(p0, p1, a, b, rot) <= r
 end
 
@@ -324,6 +370,10 @@ end
 ---@param rot number
 ---@return boolean
 function M.Circle_Diamond(p0, r, p1, a, b, rot)
+    if r == 0 and a > 0 and b > 0 then
+        local p = (p0 - p1):getRotated(-rot)
+        return math.abs(p.x) / a + math.abs(p.y) / b <= 1
+    end
     return distance.diamond(p0, p1, a, b, rot) <= r
 end
 
@@ -335,6 +385,7 @@ end
 ---@param C math.vec2
 ---@return boolean
 function M.Circle_Triangle(p, r, A, B, C)
+    if r == 0 then return segment.inTriangle(p, A, B, C) end
     return distance.triangle(p, A, B, C) <= r
 end
 
@@ -349,6 +400,12 @@ end
 ---@param rot1 number
 ---@return boolean
 function M.Ellipse_Ellipse(p0, a0, b0, rot0, p1, a1, b1, rot1)
+    if a0 == 0 or b0 == 0 then
+        return M.OBB_Ellipse(p0, a0, b0, rot0, p1, a1, b1, rot1)
+    end
+    if a1 == 0 or b1 == 0 then
+        return M.OBB_Ellipse(p1, a1, b1, rot1, p0, a0, b0, rot0)
+    end
     if (a0 == b0) then
         return M.Circle_Ellipse(p0, a0, p1, a1, b1, rot1)
     end
@@ -389,6 +446,12 @@ end
 ---@param rot1 number
 ---@return boolean
 function M.Ellipse_Diamond(p0, a0, b0, rot0, p1, a1, b1, rot1)
+    if a0 == 0 or b0 == 0 then
+        return M.OBB_Diamond(p0, a0, b0, rot0, p1, a1, b1, rot1)
+    end
+    if a1 == 0 or b1 == 0 then
+        return M.OBB_Ellipse(p1, a1, b1, rot1, p0, a0, b0, rot0)
+    end
     if (a0 == b0) then
         return M.Circle_Diamond(p0, a0, p1, a1, b1, rot1)
     end
@@ -410,6 +473,14 @@ end
 ---@param C math.vec2
 ---@return boolean
 function M.Ellipse_Triangle(p, a, b, rot, A, B, C)
+    if a == 0 or b == 0 then
+        local h = segment.half(a, b, rot)
+        return segment.triangle(p - h, p + h, A, B, C)
+    end
+    if (B - A):cross(C - A) == 0 then
+        return segment.ellipse(A, B, p, a, b, rot) or segment.ellipse(B, C, p, a, b, rot) or
+               segment.ellipse(C, A, p, a, b, rot)
+    end
     if (a == b) then
         return M.Circle_Triangle(p, a, A, B, C)
     end
@@ -431,29 +502,7 @@ end
 ---@param B1 math.vec2
 ---@return boolean
 function M.Segment_Segment(A0, B0, A1, B1)
-    local A0B0 = B0 - A0
-    local A0A1 = A1 - A0
-    local A0B1 = B1 - A0
-    local c1 = A0B0:cross(A0A1)
-    local c2 = A0B0:cross(A0B1)
-    if (c1 == 0 and c2 == 0) then
-        if (A0B0:lengthSquared() == 0) then
-            return false
-        end
-        local t1 = (A0B0.x == 0) and A0A1.y / A0B0.y or A0A1.x / A0B0.x
-        local t2 = (A0B0.x == 0) and A0B1.y / A0B0.y or A0B1.x / A0B0.x
-        return (0 < t1 and t1 < 1) or
-                (0 < t2 and t2 < 1) or
-                (t1 < 0 and 1 < t2) or
-                (t2 < 0 and 1 < t1)
-    end
-    if (c1 * c2 > 0) then
-        return false
-    end
-    local A1B1 = B1 - A1
-    local c3 = -A1B1:cross(A0A1)
-    local c4 = A1B1:cross(B0 - A1)
-    return c3 * c4 < 0
+    return segment.intersects(A0, B0, A1, B1)
 end
 
 ---
@@ -465,28 +514,9 @@ end
 ---@param C1 math.vec2
 ---@return boolean
 function M.Triangle_Triangle(A0, B0, C0, A1, B1, C1)
-    local E00 = A0 - B0
-    local E01 = C0 - B0
-    for _, p in ipairs { A1, B1, C1 } do
-        if (M.Point_Triangle(p - B0, E00, E01)) then
-            return true
-        end
-    end
-    local E10 = A1 - B1
-    local E11 = C1 - B1
-    for _, p in ipairs { A0, B0, C0 } do
-        if (M.Point_Triangle(p - B1, E10, E11)) then
-            return true
-        end
-    end
-    for _, p0 in ipairs { A0, C0 } do
-        for _, p1 in ipairs { A1, C1 } do
-            if (M.Segment_Segment(B0, p0, B1, p1)) then
-                return true
-            end
-        end
-    end
-    return false
+    -- Test every edge, including a triangle reduced to one segment or point.
+    return segment.triangle(A0, B0, A1, B1, C1) or segment.triangle(B0, C0, A1, B1, C1) or
+           segment.triangle(C0, A0, A1, B1, C1) or segment.inTriangle(A1, A0, B0, C0)
 end
 
 ---
@@ -498,20 +528,20 @@ end
 ---@param halfDiagB1 math.vec2
 ---@return boolean
 function M.Parallelogram_Parallelogram(p0, halfDiagA0, halfDiagB0, p1, halfDiagA1, halfDiagB1)
-    local d01 = p1 - p0
-    for _, e in ipairs {
-        (halfDiagA0 + halfDiagB0),
-        (halfDiagA0 - halfDiagB0),
-        (halfDiagA1 + halfDiagB1),
-        (halfDiagA1 - halfDiagB1) } do
-        local ep = e:getPerp():getNormalized()
-        local proj0 = math.max(math.abs(ep:dot(halfDiagA0)), math.abs(ep:dot(halfDiagB0)))
-        local proj1 = math.max(math.abs(ep:dot(halfDiagA1)), math.abs(ep:dot(halfDiagB1)))
-        if (proj0 + proj1 < math.abs(ep:dot(d01))) then
-            return false
-        end
+    local d = p1 - p0
+    local function separated(axis)
+        local r0 = math.max(math.abs(axis:dot(halfDiagA0)), math.abs(axis:dot(halfDiagB0)))
+        local r1 = math.max(math.abs(axis:dot(halfDiagA1)), math.abs(axis:dot(halfDiagB1)))
+        return r0 + r1 < math.abs(axis:dot(d))
     end
-    return true
+    if halfDiagA0:cross(halfDiagB0) == 0 or halfDiagA1:cross(halfDiagB1) == 0 then
+        if separated(vec2(1, 0)) or separated(vec2(0, 1)) then return false end
+    end
+    -- A zero-length edge cannot separate the shapes. No normalization is needed.
+    return not (separated((halfDiagA0 + halfDiagB0):getPerp()) or
+                separated((halfDiagA0 - halfDiagB0):getPerp()) or
+                separated((halfDiagA1 + halfDiagB1):getPerp()) or
+                separated((halfDiagA1 - halfDiagB1):getPerp()))
 end
 
 ---
@@ -525,6 +555,8 @@ end
 ---@param rot1 number
 ---@return boolean
 function M.Diamond_Diamond(p0, a0, b0, rot0, p1, a1, b1, rot1)
+    if a0 == 0 or b0 == 0 then return M.OBB_Diamond(p0, a0, b0, rot0, p1, a1, b1, rot1) end
+    if a1 == 0 or b1 == 0 then return M.OBB_Diamond(p1, a1, b1, rot1, p0, a0, b0, rot0) end
     local tSin0, tCos0 = SinCos(rot0)
     local tSin1, tCos1 = SinCos(rot1)
     return M.Parallelogram_Parallelogram(
@@ -542,6 +574,10 @@ end
 ---@param C math.vec2
 ---@return boolean
 function M.Diamond_Triangle(p, a, b, rot, A, B, C)
+    if a == 0 or b == 0 then
+        local h = segment.half(a, b, rot)
+        return segment.triangle(p - h, p + h, A, B, C)
+    end
     local tSin, tCos = SinCos(rot)
     local hd0 = vec2(tCos * a, tSin * a)
     local hd1 = vec2(-tSin * b, tCos * b)
@@ -560,7 +596,7 @@ end
 ---@return boolean
 function M.Line_Circle(p0, r, p1, rot)
     local tSin0, tCos0 = SinCos(rot)
-    return distance.line(p0, p1, tCos0, tSin0) <= r
+    return distance.line(p0, p1, vec2(-tSin0, tCos0)) <= r
 end
 
 return M

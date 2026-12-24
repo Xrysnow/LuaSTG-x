@@ -184,6 +184,8 @@ float distance::Point_Diamond(const Vec2& p0,
 float distance::Point_Parallelogram(const Vec2& p0,
 	const Vec2& p1, const Vec2& A, const Vec2& B)
 {
+	if (detail::collinear(Vec2::ZERO, A, B))
+		return float(detail::centeredSegmentDistance(p0, p1, detail::longerDiagonal(A, B)));
 	const auto p = p0 - p1;
 	//const auto A = halfDiagA;
 	//const auto B = halfDiagB;
@@ -248,12 +250,12 @@ float distance::Point_Parallelogram(const Vec2& p0,
 float distance::Point_Ellipse(const Vec2& p0,
 	const Vec2& p1, float a, float b, float rotation)
 {
+	if (a == 0.f || b == 0.f)
+		return float(detail::centeredSegmentDistance(p0, p1, detail::halfSegment(a, b, rotation)));
 	const auto px = double(p0.x) - p1.x;
 	const auto py = double(p0.y) - p1.y;
 	if (a == b)
 	{
-		if (a == 0.f)
-			return float(std::hypot(px, py));
 		const auto major = std::max(std::abs(px), std::abs(py));
 		const auto minor = std::min(std::abs(px), std::abs(py));
 		const auto excess = (major - a) * (major + a) + minor * minor;
@@ -263,8 +265,6 @@ float distance::Point_Ellipse(const Vec2& p0,
 	const auto tSin = std::sin(double(rotation));
 	const auto x = std::abs(px * tCos + py * tSin);
 	const auto y = std::abs(py * tCos - px * tSin);
-	if (a == 0.f || b == 0.f)
-		return float(std::hypot(std::max(x - a, 0.0), std::max(y - b, 0.0)));
 	if (y == 0.0)
 		return float(std::max(x - a, 0.0));
 	if (x == 0.0)
@@ -329,6 +329,8 @@ float distance::Point_Ellipse(const Vec2& p0,
 float distance::Point_Ellipse2(const Vec2& p0,
 	const Vec2& p1, float a, float b, float rotation)
 {
+	if (a == 0.f || b == 0.f)
+		return Point_Ellipse(p0, p1, a, b, rotation);
 	if (a == b)
 		return Point_Circle(p0, p1, a);
 	const auto p = p0 - p1;

@@ -2,6 +2,7 @@
 ---@class math.distance
 local M = {}
 local vec2 = require('math.vec2')
+local segment = require('math._segment')
 
 ---
 ---@param p0 vec2_table
@@ -56,6 +57,10 @@ end
 ---@param rot number
 ---@return number
 function M.obb_squared(p0, p1, halfW, halfH, rot)
+    if halfW == 0 or halfH == 0 then
+        local d = segment.centered(p0, p1, segment.half(halfW, halfH, rot))
+        return d * d
+    end
     local aCos = math.cos(rot)
     local aSin = math.sin(rot)
     local dx = p0.x - p1.x
@@ -87,6 +92,9 @@ function M.triangle(p0, pA, pB, pC)
     local AX = p - A
     local AB = B - A
     local AC = C - A
+    if AB:cross(AC) == 0 then
+        return segment.triangleDistance(p, A, B, C)
+    end
     local nA2B = AB:dot(AX) < 0
     local nA2C = AC:dot(AX) < 0
     if nA2B and nA2C then
@@ -142,6 +150,9 @@ end
 ---@return number
 function M.parallelogram(p0, p1, pA, pB)
     local p0, p1, A, B = vec2(p0), vec2(p1), vec2(pA), vec2(pB)
+    if A:cross(B) == 0 then
+        return segment.centered(p0, p1, segment.longer(A, B))
+    end
     local p = p0 - p1
     local AB = B - A
     local AD = -B - A
@@ -196,6 +207,9 @@ end
 ---@param rot number
 ---@return number
 function M.ellipse(p0, p1, a, b, rot)
+    if a == 0 or b == 0 then
+        return segment.centered(p0, p1, segment.half(a, b, rot))
+    end
     if a == b then
         return M.circle(p0, p1, a)
     end

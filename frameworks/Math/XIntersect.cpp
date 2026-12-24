@@ -6,15 +6,44 @@
 using namespace xmath;
 using namespace cc;
 
+namespace
+{
+	// Both axes of the ellipse are positive here. Map the segment to the unit disk.
+	bool segmentEllipse(const Vec2& A, const Vec2& B, const Vec2& p, float a, float b, float rot)
+	{
+		const auto c = std::cos(double(rot));
+		const auto s = std::sin(double(rot));
+		const auto ax = double(A.x) - p.x;
+		const auto ay = double(A.y) - p.y;
+		const auto bx = double(B.x) - p.x;
+		const auto by = double(B.y) - p.y;
+		return detail::pointSegmentDistance(0, 0, (c * ax + s * ay) / a, (c * ay - s * ax) / b,
+			(c * bx + s * by) / a, (c * by - s * bx) / b) <= 1.0;
+	}
+
+	bool segmentTriangle(const Vec2& p, const Vec2& half, const Vec2& A, const Vec2& B, const Vec2& C)
+	{
+		const auto u = p - half;
+		const auto v = p + half;
+		return detail::pointInClosedTriangle(u, A, B, C) || detail::pointInClosedTriangle(v, A, B, C) ||
+			detail::triangleEdgesIntersect(u, v, A, B) || detail::triangleEdgesIntersect(u, v, B, C) ||
+			detail::triangleEdgesIntersect(u, v, C, A);
+	}
+}
+
 bool intersect::Point_AABB(const Vec2& p0, const Vec2& p1, float halfW, float halfH)
 {
 	const auto dx = p0.x - p1.x;
 	const auto dy = p0.y - p1.y;
+	if (halfW == 0.f || halfH == 0.f)
+		return std::abs(dx) <= halfW && std::abs(dy) <= halfH;
 	return -halfW < dx&&dx < halfW&&-halfH < dy&&dy < halfH;
 }
 
 bool intersect::Point_OBB(const Vec2& p0, const Vec2& p1, float halfW, float halfH, float rot)
 {
+	if (halfW == 0.f || halfH == 0.f)
+		return detail::centeredSegmentDistance(p0, p1, detail::halfSegment(halfW, halfH, rot)) == 0.0;
 	auto p = p0;
 	p.rotate(p1, -rot);
 	return Point_AABB(p, p1, halfW, halfH);
@@ -22,6 +51,8 @@ bool intersect::Point_OBB(const Vec2& p0, const Vec2& p1, float halfW, float hal
 
 bool intersect::Point_Diamond(const Vec2& p0, const Vec2& p1, float a, float b, float rot)
 {
+	if (a == 0.f || b == 0.f)
+		return detail::centeredSegmentDistance(p0, p1, detail::halfSegment(a, b, rot)) == 0.0;
 	auto p = p0 - p1;
 	p.rotate(Vec2::ZERO, -rot);
 	const auto x_ = p.x / a;
@@ -33,6 +64,8 @@ bool intersect::Point_Diamond(const Vec2& p0, const Vec2& p1, float a, float b, 
 
 bool intersect::Point_Ellipse(const Vec2& p0, const Vec2& p1, float a, float b, float rot)
 {
+	if (a == 0.f || b == 0.f)
+		return detail::centeredSegmentDistance(p0, p1, detail::halfSegment(a, b, rot)) == 0.0;
 	if (a == b)
 		return Point_Circle(p0, p1, a);
 	auto p = p0 - p1;
@@ -63,6 +96,8 @@ bool intersect::Point_Triangle(const Vec2& P, const Vec2& E0, const Vec2& E1)
 bool intersect::Point_Parallelogram(const Vec2& p0,
 	const Vec2& p1, const Vec2& halfDiagA, const Vec2& halfDiagB)
 {
+	if (detail::collinear(Vec2::ZERO, halfDiagA, halfDiagB))
+		return detail::centeredSegmentDistance(p0, p1, detail::longerDiagonal(halfDiagA, halfDiagB)) == 0.0;
 	const auto E0 = halfDiagA + halfDiagB;
 	const auto E1 = halfDiagA - halfDiagB;
 	const auto P = p0 - p1 + halfDiagA;
@@ -75,9 +110,13 @@ bool intersect::Point_Parallelogram(const Vec2& p0,
 bool intersect::OBB_Circle(const Vec2& p0, float halfW, float halfH, float rot,
 	const Vec2& p1, float r)
 {
+	if (halfW == 0.f || halfH == 0.f)
+		return detail::centeredSegmentDistance(p1, p0, detail::halfSegment(halfW, halfH, rot)) <= r;
 	float tSin, tCos;
 	SinCos(rot, tSin, tCos);
 	const auto d = p0 - p1;
+	if (r == 0.f)
+		return std::abs(tCos * d.x + tSin * d.y) <= halfW && std::abs(-tSin * d.x + tCos * d.y) <= halfH;
 	const auto dw = std::max(0.f, std::abs(tCos * d.x + tSin * d.y) - halfW);
 	const auto dh = std::max(0.f, std::abs(-tSin * d.x + tCos * d.y) - halfH);
 	return r * r >= dh * dh + dw * dw;
@@ -86,10 +125,20 @@ bool intersect::OBB_Circle(const Vec2& p0, float halfW, float halfH, float rot,
 bool intersect::OBB_OBB(const Vec2& p0, float halfW0, float halfH0, float rot0,
 	const Vec2& p1, float halfW1, float halfH1, float rot1)
 {
+	if (halfW0 == 0.f && halfH0 == 0.f)
+		return OBB_Circle(p1, halfW1, halfH1, rot1, p0, 0.f);
+	if (halfW1 == 0.f && halfH1 == 0.f)
+		return OBB_Circle(p0, halfW0, halfH0, rot0, p1, 0.f);
 	float tSin0, tCos0;
 	SinCos(rot0, tSin0, tCos0);
 	float tSin1, tCos1;
 	SinCos(rot1, tSin1, tCos1);
+	if (halfW0 == 0.f || halfH0 == 0.f || halfW1 == 0.f || halfH1 == 0.f)
+	{
+		const Vec2 w0(tCos0 * halfW0, tSin0 * halfW0), h0(-tSin0 * halfH0, tCos0 * halfH0);
+		const Vec2 w1(tCos1 * halfW1, tSin1 * halfW1), h1(-tSin1 * halfH1, tCos1 * halfH1);
+		return Parallelogram_Parallelogram(p0, w0 + h0, w0 - h0, p1, w1 + h1, w1 - h1);
+	}
 	Vec2 e[] = {
 		{tCos0, tSin0},//e00
 		{-tSin0, tCos0},//e01
@@ -138,6 +187,8 @@ bool intersect::OBB_Triangle(
 	const Vec2& p, float halfW, float halfH, float rot,
 	const Vec2& A, const Vec2& B, const Vec2& C)
 {
+	if (halfW == 0.f || halfH == 0.f)
+		return segmentTriangle(p, detail::halfSegment(halfW, halfH, rot), A, B, C);
 	float tSin, tCos;
 	SinCos(rot, tSin, tCos);
 	const Vec2 hw(tCos*halfW, tSin*halfW);
@@ -152,6 +203,10 @@ bool intersect::OBB_Triangle(
 bool intersect::OBB_Diamond(const Vec2& p0, float halfW, float halfH, float rot0,
 	const Vec2& p1, float a, float b, float rot1)
 {
+	if (a == 0.f || b == 0.f)
+		return OBB_OBB(p0, halfW, halfH, rot0, p1, a, b, rot1);
+	if (halfW == 0.f && halfH == 0.f)
+		return Circle_Diamond(p0, 0.f, p1, a, b, rot1);
 	float tSin0, tCos0, tSin1, tCos1;
 	SinCos(rot0, tSin0, tCos0);
 	SinCos(rot1, tSin1, tCos1);
@@ -165,6 +220,13 @@ bool intersect::OBB_Diamond(const Vec2& p0, float halfW, float halfH, float rot0
 bool intersect::OBB_Ellipse(const Vec2& p0, float halfW, float halfH, float rot0,
 	const Vec2& p1, float a, float b, float rot1)
 {
+	if (a == 0.f || b == 0.f)
+		return OBB_OBB(p0, halfW, halfH, rot0, p1, a, b, rot1);
+	if (halfW == 0.f || halfH == 0.f)
+	{
+		const auto h = detail::halfSegment(halfW, halfH, rot0);
+		return segmentEllipse(p0 - h, p0 + h, p1, a, b, rot1);
+	}
 	if (a == b)
 		return OBB_Circle(p0, halfW, halfH, rot0, p1, a);
 	float tSin0, tCos0;
@@ -189,17 +251,31 @@ bool intersect::OBB_Ellipse(const Vec2& p0, float halfW, float halfH, float rot0
 
 bool intersect::Circle_Ellipse(const Vec2& p0, float r, const Vec2& p1, float a, float b, float rot)
 {
+	if (a == 0.f || b == 0.f)
+		return detail::centeredSegmentDistance(p0, p1, detail::halfSegment(a, b, rot)) <= r;
+	if (r == 0.f)
+		return segmentEllipse(p0, p0, p1, a, b, rot);
 	return distance::Point_Ellipse2(p0, p1, a, b, rot) <= r;
 }
 
 bool intersect::Circle_Diamond(const Vec2& p0, float r, const Vec2& p1, float a, float b, float rot)
 {
+	if (a == 0.f || b == 0.f)
+		return detail::centeredSegmentDistance(p0, p1, detail::halfSegment(a, b, rot)) <= r;
+	if (r == 0.f)
+	{
+		const auto c = std::cos(double(rot)), s = std::sin(double(rot));
+		const auto x = double(p0.x) - p1.x, y = double(p0.y) - p1.y;
+		return std::abs(c * x + s * y) / a + std::abs(c * y - s * x) / b <= 1.0;
+	}
 	return distance::Point_Diamond(p0, p1, a, b, rot) <= r;
 }
 
 bool intersect::Circle_Triangle(const Vec2& p, float r,
 	const Vec2& A, const Vec2& B, const Vec2& C)
 {
+	if (r == 0.f)
+		return detail::pointInClosedTriangle(p, A, B, C);
 	return distance::Point_Triangle(p, A, B, C) <= r;
 }
 
@@ -207,6 +283,10 @@ bool intersect::Ellipse_Ellipse(
 	const Vec2& p0, float a0, float b0, float rot0,
 	const Vec2& p1, float a1, float b1, float rot1)
 {
+	if (a0 == 0.f || b0 == 0.f)
+		return OBB_Ellipse(p0, a0, b0, rot0, p1, a1, b1, rot1);
+	if (a1 == 0.f || b1 == 0.f)
+		return OBB_Ellipse(p1, a1, b1, rot1, p0, a0, b0, rot0);
 	if (a0 == b0)
 		return Circle_Ellipse(p0, a0, p1, a1, b1, rot1);
 	if (a1 == b1)
@@ -248,6 +328,10 @@ bool intersect::Ellipse_Ellipse(
 bool intersect::Ellipse_Diamond(const Vec2& p0, float a0, float b0, float rot0,
 	const Vec2& p1, float a1, float b1, float rot1)
 {
+	if (a0 == 0.f || b0 == 0.f)
+		return OBB_Diamond(p0, a0, b0, rot0, p1, a1, b1, rot1);
+	if (a1 == 0.f || b1 == 0.f)
+		return OBB_Ellipse(p1, a1, b1, rot1, p0, a0, b0, rot0);
 	if (a0 == b0)
 		return Circle_Diamond(p0, a0, p1, a1, b1, rot1);
 	float s, c;
@@ -263,6 +347,11 @@ bool intersect::Ellipse_Diamond(const Vec2& p0, float a0, float b0, float rot0,
 bool intersect::Ellipse_Triangle(const Vec2& p, float a, float b, float rot,
 	const Vec2& A, const Vec2& B, const Vec2& C)
 {
+	if (a == 0.f || b == 0.f)
+		return segmentTriangle(p, detail::halfSegment(a, b, rot), A, B, C);
+	if (detail::collinear(A, B, C))
+		return segmentEllipse(A, B, p, a, b, rot) || segmentEllipse(B, C, p, a, b, rot) ||
+			segmentEllipse(C, A, p, a, b, rot);
 	if (a == b)
 		return Circle_Triangle(p, a, A, B, C);
 	float s, c;
@@ -280,23 +369,7 @@ bool intersect::Ellipse_Triangle(const Vec2& p, float a, float b, float rot,
 bool intersect::Segment_Segment(const Vec2& A0, const Vec2& B0,
 	const Vec2& A1, const Vec2& B1)
 {
-	const auto A0B0 = B0 - A0;
-	const auto A0A1 = A1 - A0;
-	const auto A0B1 = B1 - A0;
-	const auto c1 = A0B0.cross(A0A1);
-	const auto c2 = A0B0.cross(A0B1);
-	const auto A1B1 = B1 - A1;
-	const auto c3 = -A1B1.cross(A0A1);
-	const auto c4 = A1B1.cross(B0 - A1);
-	if (c1 == 0.f && c2 == 0.f && c3 == 0.f && c4 == 0.f)
-	{
-		return std::max(std::min(A0.x, B0.x), std::min(A1.x, B1.x)) <=
-			std::min(std::max(A0.x, B0.x), std::max(A1.x, B1.x)) &&
-			std::max(std::min(A0.y, B0.y), std::min(A1.y, B1.y)) <=
-			std::min(std::max(A0.y, B0.y), std::max(A1.y, B1.y));
-	}
-	return ((c1 <= 0 && c2 >= 0) || (c1 >= 0 && c2 <= 0)) &&
-		((c3 <= 0 && c4 >= 0) || (c3 >= 0 && c4 <= 0));
+	return detail::triangleEdgesIntersect(A0, B0, A1, B1);
 }
 
 bool intersect::Triangle_Triangle(const Vec2& A0, const Vec2& B0, const Vec2& C0,
@@ -327,7 +400,7 @@ bool intersect::Triangle_Triangle(const Vec2& A0, const Vec2& B0, const Vec2& C0
 			const auto& b = vertices0[(i + 1) % 3];
 			const auto& c = vertices1[j];
 			const auto& d = vertices1[(j + 1) % 3];
-			if (degenerate ? detail::triangleEdgesIntersect(a, b, c, d) : Segment_Segment(a, b, c, d))
+			if (Segment_Segment(a, b, c, d))
 				return true;
 		}
 	}
@@ -338,6 +411,25 @@ bool intersect::Parallelogram_Parallelogram(
 	const Vec2& p0, const Vec2& halfDiagA0, const Vec2& halfDiagB0,
 	const Vec2& p1, const Vec2& halfDiagA1, const Vec2& halfDiagB1)
 {
+	if (detail::collinear(Vec2::ZERO, halfDiagA0, halfDiagB0) ||
+		detail::collinear(Vec2::ZERO, halfDiagA1, halfDiagB1))
+	{
+		// Edge normals alone cannot separate two disjoint collinear segments.
+		// Also test x and y, without normalizing any zero-length edge.
+		const auto separated = [&](double x, double y) {
+			const auto radius = [&](const Vec2& a, const Vec2& b) {
+				return std::max(std::abs(x * a.x + y * a.y), std::abs(x * b.x + y * b.y));
+			};
+			return std::abs(x * (double(p1.x) - p0.x) + y * (double(p1.y) - p0.y)) >
+				radius(halfDiagA0, halfDiagB0) + radius(halfDiagA1, halfDiagB1);
+		};
+		const auto separatedByEdges = [&](const Vec2& a, const Vec2& b) {
+			return separated(double(a.y) + b.y, -double(a.x) - b.x) ||
+				separated(double(a.y) - b.y, -double(a.x) + b.x);
+		};
+		return !separated(1, 0) && !separated(0, 1) &&
+			!separatedByEdges(halfDiagA0, halfDiagB0) && !separatedByEdges(halfDiagA1, halfDiagB1);
+	}
 	const auto d01 = p1 - p0;
 	for (auto& e : {
 		(halfDiagA0 + halfDiagB0),
@@ -358,6 +450,10 @@ bool intersect::Diamond_Diamond(
 	const Vec2& p0, float a0, float b0, float rot0,
 	const Vec2& p1, float a1, float b1, float rot1)
 {
+	if (a0 == 0.f || b0 == 0.f)
+		return OBB_Diamond(p0, a0, b0, rot0, p1, a1, b1, rot1);
+	if (a1 == 0.f || b1 == 0.f)
+		return OBB_Diamond(p1, a1, b1, rot1, p0, a0, b0, rot0);
 	float tSin0, tCos0, tSin1, tCos1;
 	SinCos(rot0, tSin0, tCos0);
 	SinCos(rot1, tSin1, tCos1);
@@ -369,6 +465,8 @@ bool intersect::Diamond_Diamond(
 bool intersect::Diamond_Triangle(const Vec2& p, float a, float b, float rot,
 	const Vec2& A, const Vec2& B, const Vec2& C)
 {
+	if (a == 0.f || b == 0.f)
+		return segmentTriangle(p, detail::halfSegment(a, b, rot), A, B, C);
 	float tSin, tCos;
 	SinCos(rot, tSin, tCos);
 	const Vec2 hd0(tCos*a, tSin*a);

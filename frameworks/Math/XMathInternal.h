@@ -43,6 +43,31 @@ namespace xmath
 			return pointSegmentDistance(p.x, p.y, A.x, A.y, B.x, B.y);
 		}
 
+		// At least one half-extent is zero. Keep the other axis, including its endpoints.
+		inline cc::Vec2 halfSegment(float a, float b, float rot)
+		{
+			const auto c = std::cos(rot);
+			const auto s = std::sin(rot);
+			return { c * a - s * b, s * a + c * b };
+		}
+
+		inline cc::Vec2 longerDiagonal(const cc::Vec2& a, const cc::Vec2& b)
+		{
+			return double(a.x) * a.x + double(a.y) * a.y >= double(b.x) * b.x + double(b.y) * b.y ? a : b;
+		}
+
+		inline double centeredSegmentDistance(const cc::Vec2& p, const cc::Vec2& center, const cc::Vec2& half)
+		{
+			// Use the nearer half, so the projection starts at the center. This also
+			// keeps a tiny perpendicular gap from being lost to a large translation.
+			if (p == center + half || p == center - half)
+				return 0.0;
+			const auto x = double(p.x) - center.x;
+			const auto y = double(p.y) - center.y;
+			const auto end = x * half.x + y * half.y < 0.0 ? -half : half;
+			return pointSegmentDistance(x, y, 0.0, 0.0, end.x, end.y);
+		}
+
 		inline double degenerateTriangleDistance(const cc::Vec2& p,
 			const cc::Vec2& A, const cc::Vec2& B, const cc::Vec2& C)
 		{

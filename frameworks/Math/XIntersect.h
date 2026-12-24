@@ -8,10 +8,12 @@ namespace xmath
 		inline bool Point_Circle(const cc::Vec2& p0,
 			const cc::Vec2& p1, float r)
 		{
-			const auto dx = p0.x - p1.x;
-			const auto dy = p0.y - p1.y;
-			return dx * dx + dy * dy <= r * r;
+			const auto dx = double(p0.x) - p1.x;
+			const auto dy = double(p0.y) - p1.y;
+			return dx * dx + dy * dy <= double(r) * r;
 		}
+		// A zero half-extent denotes a closed segment or point. For solid shapes
+		// the point queries below retain their existing interior/boundary rules.
 		bool Point_AABB(const cc::Vec2& p0, const cc::Vec2& p1, float halfW, float halfH);
 		bool Point_OBB(const cc::Vec2& p0, const cc::Vec2& p1, float halfW, float halfH, float rot);
 		bool Point_Diamond(const cc::Vec2& p0,
@@ -78,16 +80,17 @@ namespace xmath
 		inline bool AABB_Circle(const cc::Vec2& p0, float halfW, float halfH,
 			const cc::Vec2& p1, float r)
 		{
-			const auto dw = std::max(0.f, std::abs(p0.x - p1.x) - halfW);
-			const auto dh = std::max(0.f, std::abs(p0.y - p1.y) - halfH);
-			return r * r >= dh * dh + dw * dw;
+			const auto dw = std::max(0.0, std::abs(double(p0.x) - p1.x) - halfW);
+			const auto dh = std::max(0.0, std::abs(double(p0.y) - p1.y) - halfH);
+			return double(r) * r >= dh * dh + dw * dw;
 		}
 		inline bool Circle_Circle(const cc::Vec2& p0, float r0,
 			const cc::Vec2& p1, float r1)
 		{
-			const auto d = r0 + r1;
-			const auto dx = p0.x - p1.x;
-			const auto dy = p0.y - p1.y;
+			// Include tangency without rounding a nearby gap away in float products.
+			const auto d = double(r0) + r1;
+			const auto dx = double(p0.x) - p1.x;
+			const auto dy = double(p0.y) - p1.y;
 			return dx * dx + dy * dy <= d * d;
 		}
 	}
