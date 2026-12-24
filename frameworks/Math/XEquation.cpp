@@ -1,6 +1,7 @@
 ﻿#include "XEquation.h"
 #include "XConstant.h"
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 using namespace xmath;
@@ -50,16 +51,188 @@ namespace
 		const auto cd = c * d;
 		return std::fma(a, b, -cd) - std::fma(c, d, -cd);
 	}
+
+	bool Finite(std::initializer_list<double> values)
+	{
+		return std::all_of(values.begin(), values.end(), [](double v) { return std::isfinite(v); });
+	}
+
+	template<size_t N>
+	std::array<Complex, N> InvalidRoots()
+	{
+		std::array<Complex, N> roots;
+		const auto nan = std::numeric_limits<double>::quiet_NaN();
+		roots.fill(Complex(nan, nan));
+		return roots;
+	}
+
+	// Compare a*b and c*d without overflowing or losing a tiny nonzero minor.
+	bool EqualProducts(double a, double b, double c, double d)
+	{
+		const bool lhsZero = a == 0.0 || b == 0.0, rhsZero = c == 0.0 || d == 0.0;
+		if (lhsZero || rhsZero)return lhsZero && rhsZero;
+		int ae, be, ce, de;
+		a = std::frexp(a, &ae);
+		b = std::frexp(b, &be);
+		c = std::frexp(c, &ce);
+		d = std::frexp(d, &de);
+		const int shift = ae + be - ce - de;
+		// Each nonzero mantissa product has magnitude in [1/4, 1).
+		return std::abs(shift) <= 1 && DifferenceOfProducts(std::scalbn(a, shift), b, c, d) == 0.0;
+	}
+
+	// Evaluate P(z) / sum |a_i z^i| with Horner's rule, reversing the
+	// polynomial for large roots so that powers of z cannot overflow.
+	bool SmallResidual(const double* p, int degree, Complex z)
+	{
+		if (!Finite({ z.real(),z.imag() }))return false;
+		if (z == complex_zero)return p[degree] == 0.0;
+		const bool reverse = std::abs(z) > 1.0;
+		if (reverse)z = 1.0 / z;
+		const auto magnitude = std::abs(z);
+		double largest = 0.0;
+		for (int i = 0; i <= degree; ++i)
+			largest = std::max(largest, std::abs(p[i]));
+		// Lift subnormal coefficients before forming the residual tolerance.
+		const int shift = largest < 1.0 ? -std::ilogb(largest) :
+			(largest > std::numeric_limits<double>::max() / 8 ? -3 : 0);
+		Complex value{};
+		double bound = 0.0;
+		for (int i = 0; i <= degree; ++i)
+		{
+			const auto term = std::scalbn(p[reverse ? degree - i : i], shift);
+			value = value * z + term;
+			bound = bound * magnitude + std::abs(term);
+		}
+		return bound > 0.0 && std::abs(value) <= std::sqrt(std::numeric_limits<double>::epsilon()) * bound;
+	}
+}
+
+equation::LinearStatus equation::SolveLinear2x2(double a1, double b1, double c1,
+	double a2, double b2, double c2, std::array<double, 2>& solution)
+{
+	if (!Finite({ a1,b1,c1,a2,b2,c2 }))return LinearStatus::InvalidInput;
+	const auto scale1 = std::max(std::abs(a1), std::abs(b1));
+	const auto scale2 = std::max(std::abs(a2), std::abs(b2));
+	if (scale1 == 0.0 || scale2 == 0.0)
+	{
+		if ((scale1 == 0.0 && c1 != 0.0) || (scale2 == 0.0 && c2 != 0.0))
+			return LinearStatus::NoSolution;
+		return LinearStatus::InfiniteSolutions;
+	}
+
+	// Normalize each row by a power of two. Pivot on the largest scaled
+	// coefficient, so neither elimination nor back substitution starts small.
+	const int e1 = std::ilogb(scale1), e2 = std::ilogb(scale2);
+	auto a = std::scalbn(a1, -e1), b = std::scalbn(b1, -e1);
+	auto d = std::scalbn(a2, -e2), e = std::scalbn(b2, -e2);
+	const bool lostCoefficient = std::scalbn(a, e1) != a1 || std::scalbn(b, e1) != b1 ||
+		std::scalbn(d, e2) != a2 || std::scalbn(e, e2) != b2;
+	const bool swapXY = std::max(std::abs(b), std::abs(e)) > std::max(std::abs(a), std::abs(d));
+	if (swapXY)
+	{
+		std::swap(a, b);
+		std::swap(d, e);
+	}
+	const bool swapRows = std::abs(d) > std::abs(a);
+	if (swapRows)
+	{
+		std::swap(a, d);
+		std::swap(b, e);
+	}
+	// Eliminate without rounding the multiplier d/a before the subtraction.
+	const auto determinant = DifferenceOfProducts(a, e, d, b);
+	const auto pivot = determinant / a;
+	if (std::abs(pivot) <= 32 * std::numeric_limits<double>::epsilon() * std::abs(a))
+	{
+		// A small pivot alone cannot distinguish dependence from ill-conditioning.
+		if (!EqualProducts(a1, b2, a2, b1))return LinearStatus::IllConditioned;
+		return EqualProducts(a1, c2, a2, c1) && EqualProducts(b1, c2, b2, c1) ?
+			LinearStatus::InfiniteSolutions : LinearStatus::NoSolution;
+	}
+
+	// Leave headroom for subtraction even when the solution approaches DBL_MAX.
+	constexpr int limit = std::numeric_limits<double>::max_exponent - 4;
+	const int shift = std::max({ 0, c1 == 0.0 ? 0 : std::ilogb(c1) - e1 - limit,
+		c2 == 0.0 ? 0 : std::ilogb(c2) - e2 - limit });
+	auto u = std::scalbn(c1, -e1 - shift), v = std::scalbn(c2, -e2 - shift);
+	if (lostCoefficient || std::scalbn(u, e1 + shift) != c1 || std::scalbn(v, e2 + shift) != c2)
+		return LinearStatus::NumericalFailure;
+	if (swapRows)std::swap(u, v);
+	auto y = DifferenceOfProducts(a, v, d, u) / determinant;
+	auto x = std::fma(-b, y, u) / a;
+	x = std::scalbn(x, shift);
+	y = std::scalbn(y, shift);
+	if (!std::isfinite(x) || !std::isfinite(y))return LinearStatus::NumericalFailure;
+	if (swapXY)std::swap(x, y);
+	if ((x == 0.0 && !EqualProducts(c1, b2, c2, b1)) ||
+		(y == 0.0 && !EqualProducts(a1, c2, a2, c1)))
+		return LinearStatus::NumericalFailure;
+	solution = { x,y };
+	return LinearStatus::Unique;
 }
 
 std::array<double, 2> equation::SolveLiner(double a1, double b1, double c1, double a2, double b2, double c2)
 {
-	const auto den = a2 * b1 - a1 * b2;
-	return { (c2*b1 - c1 * b2) / den,(c1*a2 - c2 * a1) / den };
+	std::array<double, 2> result;
+	if (SolveLinear2x2(a1, b1, c1, a2, b2, c2, result) != LinearStatus::Unique)
+		result.fill(std::numeric_limits<double>::quiet_NaN());
+	return result;
+}
+
+equation::PolynomialResult equation::SolvePolynomial(std::initializer_list<double> coefficients)
+{
+	if (coefficients.size() == 0 || coefficients.size() > 5 || !Finite(coefficients))return {};
+	const auto p = std::find_if(coefficients.begin(), coefficients.end(), [](double x) { return x != 0.0; });
+	if (p == coefficients.end())return { PolynomialStatus::AllNumbers };
+	const int degree = static_cast<int>(coefficients.end() - p) - 1;
+	if (degree == 0)return { PolynomialStatus::NoRoots,0 };
+
+	PolynomialResult result{ PolynomialStatus::Solved,degree,degree };
+	// Factor out exact zero roots first. Otherwise a spurious zero could
+	// satisfy the full polynomial and conceal a missing nonzero root.
+	int remaining = degree;
+	while (remaining > 0 && p[remaining] == 0.0)--remaining;
+	if (remaining == 0)return result;
+	const auto copy = [&](const auto& roots) {
+		std::copy(roots.begin(), roots.end(), result.roots.begin());
+	};
+	switch (remaining)
+	{
+	case 1: result.roots[0] = -p[1] / p[0]; break;
+	case 2: copy(SolveQuadratic(p[0], p[1], p[2])); break;
+	case 3: copy(SolveCubic(p[0], p[1], p[2], p[3])); break;
+	case 4: copy(SolveQuartic(p[0], p[1], p[2], p[3], p[4])); break;
+	}
+
+	const auto valid = [&]() {
+		return std::all_of(result.roots.begin(), result.roots.begin() + remaining,
+			[&](Complex z) { return SmallResidual(p, remaining, z); });
+	};
+	if (valid())return result;
+
+	// A tiny but nonzero cubic leading coefficient can separate one real root
+	// from the other two. Divide out (1 - x/r) from the constant end to avoid
+	// cancelling the leading terms. Check all three roots again.
+	if (remaining == 3)
+	{
+		const auto root = *std::max_element(result.roots.begin(), result.roots.begin() + remaining,
+			[](Complex a, Complex b) { return std::abs(a) < std::abs(b); });
+		const auto r = root.real();
+		const auto a = -p[0] * r;
+		if (root.imag() == 0.0 && std::abs(r) > 1.0 && a != 0.0 && SmallResidual(p, remaining, root))
+		{
+			copy(SolveQuadratic(a, p[2] + p[3] / r, p[3]));
+			result.roots[2] = r;
+			if (valid())return result;
+		}
+	}
+	return { PolynomialStatus::NumericalFailure,degree };
 }
 
 std::array<Complex, 2> equation::SolveQuadratic(double a, double b, double c)
 {
+	if (!Finite({ a,b,c }) || (a == 0.0 && b == 0.0))return InvalidRoots<2>();
 	if (a == 0.0)
 	{
 		const auto x = Complex(-c / b);
@@ -94,6 +267,7 @@ std::array<Complex, 2> equation::SolveQuadratic(double a, double b, double c)
 
 std::array<Complex, 3> equation::SolveCubic(double a, double b, double c, double d)
 {
+	if (!Finite({ a,b,c,d }) || a == 0.0)return InvalidRoots<3>();
 	if (d == 0.0)
 	{
 		const auto roots = SolveQuadratic(a, b, c);
@@ -149,6 +323,7 @@ std::array<Complex, 3> equation::SolveCubic(double a, double b, double c, double
 
 std::array<Complex, 3> equation::SolveCubic2(double a, double b, double c, double d)
 {
+	if (!Finite({ a,b,c,d }) || a == 0.0)return InvalidRoots<3>();
 	if (d == 0.0)
 	{
 		const auto roots = SolveQuadratic(a, b, c);
@@ -181,6 +356,7 @@ std::array<Complex, 3> equation::SolveCubic2(double a, double b, double c, doubl
 
 std::array<Complex, 4> equation::SolveQuartic(double a, double b, double c, double d, double e)
 {
+	if (!Finite({ a,b,c,d,e }) || a == 0.0)return InvalidRoots<4>();
 	if (e == 0.0)
 	{
 		const auto roots = SolveCubic(a, b, c, d);
