@@ -20,6 +20,7 @@
 
 #include <math.h>
 #include <limits.h>
+#include <stddef.h>
 #include <stdint.h>
 
 typedef const Meow_FFT_Complex Complex;
@@ -73,6 +74,12 @@ unsigned meow_is_codelet(unsigned radix)
 	return ((radix <= 5) || (radix == 8));
 }
 
+// Codelets skip i == 0 and j == 0. Generic stages use the separate wn table.
+static uint64_t meow_ordered_count(unsigned radix, unsigned remainder)
+{
+	return meow_is_codelet(radix) ? (uint64_t)(radix - 1) * (remainder - 1) : 0;
+}
+
 void meow_make_twiddles
 (
 	unsigned          n
@@ -96,30 +103,13 @@ unsigned meow_make_twiddles_sequential
 )
 // Returns number of W constants needed.
 {
-	// Figure out the tiddle offsets.
+	// Stages execute from the innermost out. The size query checked the total.
 	unsigned w_count = 0;
+	for (unsigned s = stages->count; s > 0; --s)
 	{
-		unsigned offset = 0;
-
-		for (unsigned s = 0; s < stages->count; s++)
-		{
-			unsigned r = stages->radix[s];
-			unsigned count = stages->remainder[s];
-
-			unsigned amount = meow_is_codelet(r) ? (r - 1) * (count - 1) : 0u;
-
-			stages->offsets[s] = amount;
-			offset += amount;
-		}
-
-		w_count = offset;
-
-		for (unsigned s = 0; s < stages->count; s++)
-		{
-			unsigned count = stages->offsets[s];
-			offset -= count;
-			stages->offsets[s] = offset;
-		}
+		const unsigned i = s - 1;
+		stages->offsets[i] = w_count;
+		w_count += (unsigned)meow_ordered_count(stages->radix[i], stages->remainder[i]);
 	}
 
 	// Fill in the twiddles so that they are accessed sequentially in the radix
@@ -177,10 +167,7 @@ Meow_Stage_Info meow_calculate_stages(unsigned n, Meow_FFT_Workset* workset)
 			}
 
 			if (!(n % i))
-			{
-				w_count += (uint64_t)(i - 1) * (n - 1);
 				break;
-			}
 		}
 
 		// bah, plain slow dft instead
@@ -200,6 +187,7 @@ Meow_Stage_Info meow_calculate_stages(unsigned n, Meow_FFT_Workset* workset)
 		}
 
 		n /= i;
+		w_count += meow_ordered_count(i, n);
 
 		if (workset)
 		{
@@ -234,9 +222,9 @@ size_t meow_fft_generate_workset(int N, Meow_FFT_Workset* workset)
 		return SIZE_MAX;
 
 	const size_t size_workset = sizeof(Meow_FFT_Workset);
-	const size_t size_radix = info.stage_count * sizeof(int);
-	const size_t size_remainder = info.stage_count * sizeof(int);
-	const size_t size_offsets = info.stage_count * sizeof(int);
+	const size_t size_radix = info.stage_count * sizeof(unsigned);
+	const size_t size_remainder = info.stage_count * sizeof(unsigned);
+	const size_t size_offsets = info.stage_count * sizeof(unsigned);
 
 	const uint64_t size_twiddles_ordered =
 		info.w_count * sizeof(Meow_FFT_Complex);
@@ -261,8 +249,8 @@ size_t meow_fft_generate_workset(int N, Meow_FFT_Workset* workset)
 		uint8_t* data_wn = data + size_workset;
 		uint8_t* data_radix = data_wn + (size_t)size_twiddles;
 		uint8_t* data_remainder = data_radix + size_radix;
-		uint8_t* data_offsets = data_remainder + size_offsets;
-		uint8_t* data_wn_ordered = data_offsets + size_remainder;
+		uint8_t* data_offsets = data_remainder + size_remainder;
+		uint8_t* data_wn_ordered = data_offsets + size_offsets;
 
 		workset->wn =
 			(info.is_slow)
@@ -309,7 +297,8 @@ size_t meow_fft_generate_workset_real
 	const unsigned N_2 = N / 2;
 	const unsigned N_4 = N / 4;
 
-	const size_t size_workset = sizeof(Meow_FFT_Workset_Real);
+	// size_half already includes the embedded Meow_FFT_Workset header.
+	const size_t size_workset = offsetof(Meow_FFT_Workset_Real, half);
 	const uint64_t size_w_2n = (uint64_t)(N_4 + 1) * sizeof(Meow_FFT_Complex);
 	const size_t size_half = meow_fft_generate_workset(N_2, NULL);
 	if (size_half == SIZE_MAX || size_workset + size_w_2n > SIZE_MAX - size_half)
