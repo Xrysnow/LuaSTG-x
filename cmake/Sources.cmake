@@ -78,6 +78,7 @@ set(GAME_HEADER
 	${LSTGX_SRC_ROOT}/LSTG/Object/GameObjectPool.h
 	${LSTGX_SRC_ROOT}/LSTG/Object/GameObjectPropertyHash.h
 	${LSTGX_SRC_ROOT}/LSTG/Object/GameObjectSet.h
+	${LSTGX_SRC_ROOT}/LSTG/Resource/AudioSpectrum.h
 	${LSTGX_SRC_ROOT}/LSTG/Resource/GameResources.h
 	${LSTGX_SRC_ROOT}/LSTG/Resource/ResAnimation.h
 	${LSTGX_SRC_ROOT}/LSTG/Resource/ResAudio.h

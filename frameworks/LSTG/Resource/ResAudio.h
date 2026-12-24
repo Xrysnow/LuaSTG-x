@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "ResBase.h"
+#include "AudioSpectrum.h"
 #include "../ResourceFileCache.h"
 #include "cocos/audio/AudioSource.h"
 #include "io/core/Stream.h"
@@ -17,11 +18,7 @@ namespace lstg
 		cc::io::StreamPtr stream;
 		std::string path;
 		std::array<uint8_t, bufferCopySize> bufferCopy;
-		std::array<float, bufferCopySize / 8> wavValue;
-		std::array<float, bufferCopySize / 8> fftWindow;
-		std::vector<char> fftWorkset;
-		std::vector<float> fftOutComplex;
-		std::array<float, bufferCopySize / 16> fftOutNorm;
+		detail::AudioSpectrum spectrum;
 	public:
 		void play();
 		void play(float vol, float pan = 0.f);
@@ -47,9 +44,6 @@ namespace lstg
 		size_t getMemorySize() override;
 	protected:
 		size_t fillBufferCopy();
-		size_t fillWavValue();
-		bool checkFFT();
-		bool doFFT();
 
 		bool init(FileBytes bytes);
 		ResAudio(const std::string& name, ResourceType type, const std::string& _path);
