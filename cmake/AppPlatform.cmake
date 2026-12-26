@@ -3,6 +3,12 @@
 if(APPLE)
     set_target_properties(${APP_NAME} PROPERTIES RESOURCE "${APP_UI_RES}")
     if(MACOSX)
+        if(CC_ENABLE_WEBVIEW)
+            get_target_property(_cocos_build_dir cocos2d BINARY_DIR)
+            set(_webview_license "${_cocos_build_dir}/webview/LICENSE")
+            cocos_mark_resources(BASEDIR "${_cocos_build_dir}" FILES "${_webview_license}")
+            target_sources(${APP_NAME} PRIVATE "${_webview_license}")
+        endif()
         set_target_properties(${APP_NAME} PROPERTIES
             MACOSX_BUNDLE_INFO_PLIST "${RUNTIME_SRC_ROOT}/proj.ios_mac/mac/Info.plist"
             # Run the built bundle with its embedded frameworks, including
