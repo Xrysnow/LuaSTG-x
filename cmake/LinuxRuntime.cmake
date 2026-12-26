@@ -31,8 +31,19 @@ function(lstgx_deploy_linux_runtime target)
 
     set(bundle "${CMAKE_BINARY_DIR}/deploy/${target}/$<CONFIG>")
     set(script "${CMAKE_CURRENT_BINARY_DIR}/deploy-${target}-$<CONFIG>.cmake")
+    if(TARGET cocos-webview-host)
+        set(webview_host "$<TARGET_FILE:cocos-webview-host>")
+        get_target_property(webview_license cocos-webview-host WEBVIEW_LICENSE)
+        # Refresh both runnable directories when only the GTK helper changes.
+        set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${webview_host}" "${webview_license}")
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${webview_host}" "$<TARGET_FILE_DIR:${target}>"
+            VERBATIM)
+    endif()
     file(GENERATE OUTPUT "${script}" CONTENT
 "set(LSTGX_RUNTIME_EXECUTABLE [==[$<TARGET_FILE:${target}>]==])
+set(LSTGX_WEBVIEW_HOST [==[${webview_host}]==])
+set(LSTGX_WEBVIEW_LICENSE [==[${webview_license}]==])
 set(LSTGX_RUNTIME_DESTINATION [==[${bundle}]==])
 set(LSTGX_RUNTIME_RESOURCES [==[${runtime_RESOURCE_DIRS}]==])
 set(CMAKE_GET_RUNTIME_DEPENDENCIES_PLATFORM linux+elf)
