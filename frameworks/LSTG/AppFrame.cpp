@@ -3,6 +3,9 @@
 #include "../Classes/XProfiler.h"
 #include "../Classes/XLuaModuleRegistry.h"
 #include "platform/SystemInfo.h"
+#if CC_ENABLE_WEBVIEW
+	#include "web/WebRuntime.h"
+#endif
 #include "base/threading/Parallelism.h"
 #include "../Classes/XAudioIO.h"
 #include "cocos/audio/AudioEngine.h"
@@ -459,6 +462,9 @@ void AppFrame::frameShutdown(bool fromNative)
 			return;
 	}
 
+#if CC_ENABLE_WEBVIEW
+	cc::web::detail::resetScriptSession();
+#endif
 	resetLuaTextInput(L);
 	XRenderer::end();
 
@@ -489,6 +495,9 @@ void AppFrame::frameShutdown(bool fromNative)
 bool AppFrame::frameReset()
 {
 	status = Status::Initializing;
+#if CC_ENABLE_WEBVIEW
+	cc::web::detail::resetScriptSession();
+#endif
 	resetLuaTextInput(L);
 
 	gameObjectPool->ResetPool();

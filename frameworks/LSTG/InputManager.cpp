@@ -360,6 +360,12 @@ LRESULT CALLBACK LowLevelKeyboardProc(
 		const auto view = dynamic_cast<RenderViewImpl*>(Director::getInstance()->getRenderView());
 		if (!view || view->getWindowHandle() != GetForegroundWindow())
 			break;
+#if CC_ENABLE_WEBVIEW
+		// A focused browser child keeps the game HWND in the foreground.
+		// The focus-loss handler already cleared the game's pressed keys.
+		if (IsChild(view->getWin32Window(), GetFocus()))
+			break;
+#endif
 		const auto ks = reinterpret_cast<KBDLLHOOKSTRUCT*>(lParam);
 		const auto it = KeyCodeMap.find((int)ks->vkCode);
 		if (it == KeyCodeMap.end())
