@@ -35,12 +35,4 @@
 -keep class org.apache.http.** { *; }
 -dontwarn org.apache.http.**
 
-# Proguard Android Webivew for release
-
--keep public class android.net.http.SslError
--dontwarn android.net.http.SslError
--keep public class android.webkit.WebViewClient
--dontwarn android.webkit.WebViewClient
--dontwarn android.webkit.WebView
-
 -keep public class com.google.** { *; }

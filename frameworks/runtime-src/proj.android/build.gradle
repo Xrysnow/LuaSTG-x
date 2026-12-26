@@ -22,6 +22,9 @@ buildscript {
 
 allprojects {
     repositories {
+        // Prefer the upstream modules for AndroidX WebKit and its dependencies.
+        google { content { includeGroupByRegex 'androidx.*' } }
+        mavenCentral { content { includeGroupByRegex 'org[.]jetbrains.*' } }
         maven {url='https://maven.aliyun.com/repository/releases/'}
         maven {url='https://maven.aliyun.com/repository/google/'}
         maven {url='https://maven.aliyun.com/repository/public/'}
