@@ -248,6 +248,19 @@ ccexp = ccexp or {}
 		loadScript(LLAUNCH_SCRIPT);
 		return false;
 	}
+#ifndef LSTGX_NO_LIVE2D
+	// A script can use Live2D before FrameInit, or catch an early FrameInit failure.
+	// A later successful FrameInit still gets its regular reset listener (+1) first.
+	// Close only Live2D here. AppFrame owns any remaining partial initialization.
+	if (status == Status::NotInitialized || status == Status::Initializing)
+	{
+		auto closeLive2D = EventListenerCustom::create(Director::EVENT_RESET, [](EventCustom*)
+		{
+			l2d::shutdown();
+		});
+		Director::getInstance()->getEventDispatcher()->addEventListenerWithFixedPriority(closeLive2D, 2);
+	}
+#endif
 	return true;
 }
 
@@ -478,7 +491,7 @@ void AppFrame::frameShutdown(bool fromNative)
 	LINFO("destroy all resources");
 
 #ifndef LSTGX_NO_LIVE2D
-	l2d::Framework::end();
+	l2d::shutdown();
 #endif
 
 	// note: must be after resources cleared
